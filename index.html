@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Say &amp; Fly</title>
+<meta name="claude:search" content="A voice-controlled flying game for practising English pronunciation of accounting, finance and tech vocabulary, with Vietnamese meanings. The player picks a topic and speed; each pillar is locked until the player says its word, which opens the gap so a cartoon bird can fly through, and missing the word makes the bird bump into the pillar. Bright cartoon sky, purple pillars, an orange bird and a microphone bar. Similar to endless flappy-style arcade games and pronunciation drills.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&family=Noto+Sans:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful and encouraging, a pocket arcade game for adult learners.
+   IDEA: a phone game cabinet; the word card is a flash card held above the bird.
+   PICTURE: the live game scene itself, sky to ground, with the bird as hero.
+   COLOUR and TYPE: sky blue field, lilac pillars, orange bird, pink mic accent; Baloo 2 + Nunito (Vietnamese-ready).
+   LAYOUT: one phone-shaped stage (390x844) scaled to fit; HUD top, card, play area, mic bar on the ground. */
+:root{color-scheme:light dark;--bg:light-dark(#a9dcfb,#141a33);--ink:#3b2f4a;--line:#6b4a80;--soft:#7a6a8a;--pink:#ef476f;--mint:#06d6a0;--vn:#0a8f6a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);font:16px/1.4 Nunito,"Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#box{position:relative;overflow:hidden;box-shadow:0 10px 40px #0003}
+#stage{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
+canvas{position:absolute;left:0;top:0;width:390px;height:844px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hide{display:none!important}
+.disp{font-family:"Baloo 2",Nunito,system-ui,sans-serif}
+#hud{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:8px}
+.pill{height:40px;background:#ffffffe6;border-radius:20px;padding:0 14px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:18px;box-shadow:0 2px 6px #0002}
+#pauseB{width:44px;height:44px;justify-content:center;padding:0}
+#hearts{margin-left:auto;gap:3px;padding:0 10px}
+#card{position:absolute;top:62px;left:40px;width:310px;background:#fff;border:3px solid var(--line);border-radius:22px;box-shadow:0 6px 0 var(--line),0 10px 20px #0003;padding:10px 16px 12px;text-align:center}
+#card .lab{font-size:13px;color:#9a86ab;font-weight:700}
+#word{font-weight:800;line-height:1.02;margin:2px 0 4px;text-wrap:balance;color:var(--ink)}
+#ipa{font-family:"Noto Sans","Segoe UI",sans-serif;font-weight:500}
+#ipaRow{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--soft);font-size:16px}
+#hearB{width:36px;height:36px;border-radius:50%;background:#efe4f6;display:grid;place-items:center;flex:none}
+#vn{margin-top:8px;padding-top:7px;border-top:2px dashed #e6dcee;font-size:19px;font-weight:800;color:var(--vn);line-height:1.2}
+#skipB{position:absolute;top:4px;right:6px;font-size:13px;font-weight:800;color:#9a86ab;padding:6px 10px;border-radius:12px}
+#skipB:hover{background:#f4eef8}
+#card.miss{border-color:#e06a1f;box-shadow:0 6px 0 #c75f1c,0 10px 20px #0003}#card.miss .lab{color:#c75f1c;font-weight:800}#card.miss #skipB{visibility:hidden}
+#card.pop{animation:pop .35s}#card.shake{animation:shake .4s}
+@keyframes pop{40%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#hint{position:absolute;left:0;right:0;top:500px;text-align:center;pointer-events:none}
+#hint span{display:inline-block;background:#ffffffeb;border-radius:16px;padding:8px 16px;font-weight:800;box-shadow:0 3px 0 var(--line)}
+#bub{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;font-weight:800;color:#fff;background:var(--mint);box-shadow:0 3px 0 #04946f;pointer-events:none;white-space:nowrap}
+#bub.bad{background:#ff8c42;box-shadow:0 3px 0 #c75f1c}
+#mic{position:absolute;left:18px;right:18px;bottom:14px;height:82px;background:#fffffff2;border:3px solid var(--line);border-radius:24px;display:flex;align-items:center;gap:12px;padding:0 14px;box-shadow:0 6px 18px #0003}
+#micB{flex:none;width:56px;height:56px;border-radius:50%;background:var(--pink);display:grid;place-items:center;box-shadow:0 0 0 6px #ef476f33}
+#mic.off #micB{background:#b9aac6;box-shadow:none}
+#mic.tap #micB{background:#b9aac6;box-shadow:none}
+#mic.live #micB{animation:ring 1.2s infinite}
+@keyframes ring{50%{box-shadow:0 0 0 7px #ef476f33,0 0 0 14px #ef476f18}}
+#mt{flex:1}#t1{font-weight:800;font-size:16px}
+#t2{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wave{display:flex;align-items:center;gap:3px;height:34px;flex:none}
+#wave i{width:5px;height:6px;border-radius:3px;background:#9b6bc0}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:38px 22px 0}
+#menu h1{margin:0;font-size:58px;line-height:1;color:#fff;-webkit-text-stroke:3px var(--line);paint-order:stroke fill;text-shadow:0 5px 0 var(--line)}
+.sub{margin:8px 0 0;text-align:center;font-weight:700;font-size:15px;line-height:1.35}
+.sub span{display:block;color:var(--vn)}
+.gap{flex:0 1 140px;min-height:62px}
+.short #menu{padding-top:22px}.short #menu h1{font-size:48px}.short .topic{padding:8px 14px}.short .seg{margin-top:12px}.short #note{margin-top:8px;font-size:12px;padding:5px 10px}.short .rev{max-height:120px}.short .sheet{padding:16px}.short .big{font-size:60px}
+.topics{display:grid;gap:12px;width:100%}
+.topic{display:flex;align-items:center;gap:14px;background:#fff;border:3px solid var(--line);border-radius:20px;padding:11px 14px;box-shadow:0 5px 0 var(--line);text-align:left;transition:transform .08s,box-shadow .08s}
+.topic:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.ic{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:none;border:3px solid var(--line)}
+.tn{font-size:22px;font-weight:800;line-height:1.1}.tv{font-size:14px;color:var(--soft);font-weight:700}
+.best{margin-left:auto;text-align:right;font-size:12px;color:var(--soft);font-weight:700;line-height:1.1}
+.best b{display:block;font-size:22px;color:var(--ink)}
+.seg{margin-top:18px;display:flex;gap:4px;background:#ffffffb8;border-radius:16px;padding:4px;width:100%}
+.seg button{flex:1;height:46px;border-radius:12px;font-weight:800;font-size:15px;line-height:1.1}
+.seg button small{display:block;font-size:12px;font-weight:700;opacity:.8}
+.seg button.on{background:var(--line);color:#fff}
+#note{margin-top:12px;font-size:13px;font-weight:700;background:#ffffffc8;border-radius:12px;padding:7px 12px;text-align:center;width:100%}
+.ov{position:absolute;inset:0;background:#2b1f3acc;display:flex;align-items:center;justify-content:center;padding:22px}
+.sheet{background:#fff;border:3px solid var(--line);border-radius:24px;box-shadow:0 6px 0 var(--line);padding:22px 20px;width:100%;text-align:center}
+.sheet h2{margin:0;font-size:38px;line-height:1.05}
+.sheet p{margin:6px 0 4px;color:var(--soft);font-weight:700}
+.btn:disabled{opacity:.55;cursor:default}
+#saidB{margin:10px auto 0;display:block;height:44px;padding:0 22px;border-radius:14px;background:var(--mint);color:#fff;font-weight:800;font-size:17px;box-shadow:0 3px 0 #04946f}
+#saidB.hide{display:none}
+.btn{display:block;width:100%;height:52px;border-radius:16px;font-weight:800;font-size:18px;margin-top:10px}
+.pri{background:var(--pink);color:#fff;box-shadow:0 4px 0 #b52d50}.sec{background:#efe4f6}
+.big{font-size:76px;font-weight:800;line-height:1;color:var(--pink)}
+.stats{display:flex;justify-content:center;gap:18px;color:var(--soft);font-weight:700;margin:4px 0 12px}
+.rh{text-align:left;font-weight:800;margin:4px 0;font-size:15px}
+.rev{text-align:left;max-height:200px;overflow:auto;border-top:2px dashed #e6dcee}
+.rev button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #f0e8f5;text-align:left}
+.rev b{font-weight:800}.rev span{margin-left:auto;color:var(--vn);font-weight:700;text-align:right}
+claude-share{position:absolute;top:10px;right:10px}
+@media (prefers-reduced-motion:reduce){#card.pop,#card.shake,#mic.live #micB{animation:none}}
+</style></head><body>
+<div id="wrap"><div id="box"><div id="stage">
+<canvas id="cv"></canvas>
+
+<div id="menu">
+  <claude-share></claude-share>
+  <h1 class="disp">Say &amp; Fly</h1>
+  <p class="sub">Say each word to open the gap and fly through<span>Phát âm đúng để mở lối cho chim bay qua</span></p>
+  <div class="gap"></div>
+  <div class="topics" id="topics"></div>
+  <div class="seg" id="seg">
+    <button data-s="slow">Slow<small>Chậm</small></button>
+    <button data-s="normal">Normal<small>Vừa</small></button>
+    <button data-s="fast">Fast<small>Nhanh</small></button>
+  </div>
+  <div id="note">Checking your microphone…</div>
+</div>
+
+<div id="game" class="hide">
+  <div id="hud">
+    <div class="pill"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="#ffc43d" stroke="#c98a00" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="score">0</span></div>
+    <button class="pill" id="pauseB" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18"><rect x="1" y="1" width="5" height="16" rx="2" fill="#6b4a80"/><rect x="10" y="1" width="5" height="16" rx="2" fill="#6b4a80"/></svg></button>
+    <div class="pill" id="hearts" aria-label="Lives"></div>
+  </div>
+  <div id="card">
+    <button id="skipB" aria-label="Skip this word">Skip</button>
+    <div class="lab" id="lab">Say this word</div>
+    <div id="word" class="disp"></div>
+    <div id="ipaRow"><span id="ipa"></span><button id="hearB" aria-label="Hear the word" title="Hear the word"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z" fill="#6b4a80"/></svg></button></div>
+    <div id="vn"></div>
+    <button id="saidB" class="hide">I said it ✓</button>
+  </div>
+  <div id="hint"><span id="hintT"></span></div>
+  <div id="bub" class="hide"></div>
+  <div id="mic">
+    <button id="micB" aria-label="Microphone"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0" stroke="#fff" stroke-width="2" fill="none"/><rect x="11" y="17" width="2" height="4"/></svg></button>
+    <div id="mt"><div id="t1"></div><div id="t2"></div></div>
+    <div id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<div id="noMicOv" class="ov hide"><div class="sheet">
+  <h2 class="disp" id="nmT">Voice isn't available here</h2><p id="nmM"></p>
+  <button class="btn pri" id="nmVoice">Start with voice</button>
+  <button class="btn sec" id="nmPractice">Practise without voice</button>
+  <button class="btn sec" id="nmBack">Back</button>
+</div></div>
+
+<div id="pauseOv" class="ov hide"><div class="sheet">
+  <h2 class="disp" id="pT">Paused</h2><p id="pM">Tạm dừng – take a breath.</p>
+  <button class="btn pri" id="resumeB">Resume</button>
+  <button class="btn sec" id="quitB">Back to topics</button>
+</div></div>
+
+<div id="overOv" class="ov hide"><div class="sheet">
+  <h2 class="disp">Game over</h2><p>Hết lượt! Words said correctly</p>
+  <div class="big disp" id="oScore">0</div>
+  <div class="stats"><span id="oPillars"></span><span id="oBest"></span></div>
+  <div class="rh">Words to practise · Từ cần luyện</div>
+  <div class="rev" id="oRev"></div>
+  <button class="btn pri" id="againB">Play again</button>
+  <button class="btn sec" id="menuB">Change topic</button>
+</div></div>
+</div></div></div>
+
+<script>
+{
+const W=390,BX=110,PW=72;let H=844,GROUND=742,MENU_Y=232,READY_Y=430;
+const TOPICS={
+acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01"/>',words:[
+["Asset", "ˈæs.et", "Tài sản"],
+["Liability", "ˌlaɪ.əˈbɪl.ə.ti", "Nợ phải trả"],
+["Equity", "ˈek.wə.ti", "Vốn chủ sở hữu"],
+["Revenue", "ˈrev.ən.uː", "Doanh thu"],
+["Expense", "ɪkˈspens", "Chi phí"],
+["Depreciation", "dɪˌpriː.ʃiˈeɪ.ʃən", "Khấu hao"],
+["Amortization", "ˌæm.ər.təˈzeɪ.ʃən", "Khấu hao tài sản vô hình"],
+["Ledger", "ˈledʒ.ər", "Sổ cái"],
+["General ledger", "ˈdʒen.ər.əl ˈledʒ.ər", "Sổ cái tổng hợp"],
+["Invoice", "ˈɪn.vɔɪs", "Hóa đơn"],
+["Accounts receivable", "əˈkaʊnts rɪˈsiː.və.bəl", "Các khoản phải thu"],
+["Accounts payable", "əˈkaʊnts ˈpeɪ.ə.bəl", "Các khoản phải trả"],
+["Accrual", "əˈkruː.əl", "Khoản dồn tích"],
+["Audit", "ˈɔː.dɪt", "Kiểm toán"],
+["Auditor", "ˈɔː.dɪ.tər", "Kiểm toán viên"],
+["Balance sheet", "ˈbæl.əns ʃiːt", "Bảng cân đối kế toán"],
+["Income statement", "ˈɪn.kʌm ˈsteɪt.mənt", "Báo cáo kết quả kinh doanh"],
+["Cash flow statement", "ˈkæʃ floʊ ˈsteɪt.mənt", "Báo cáo lưu chuyển tiền tệ"],
+["Inventory", "ˈɪn.vən.tɔːr.i", "Hàng tồn kho"],
+["Journal entry", "ˈdʒɜːr.nəl ˈen.tri", "Bút toán"],
+["Debit", "ˈdeb.ɪt", "Ghi nợ"],
+["Credit", "ˈkred.ɪt", "Ghi có"],
+["Payroll", "ˈpeɪ.roʊl", "Bảng lương"],
+["Reconciliation", "ˌrek.ənˌsɪl.iˈeɪ.ʃən", "Đối chiếu số liệu"],
+["Overhead", "ˈoʊ.vər.hed", "Chi phí chung"],
+["Fiscal year", "ˈfɪs.kəl jɪr", "Năm tài chính"],
+["Gross profit", "ɡroʊs ˈprɑː.fɪt", "Lợi nhuận gộp"],
+["Net income", "net ˈɪn.kʌm", "Lợi nhuận ròng"],
+["Net loss", "net lɔːs", "Lỗ ròng"],
+["Operating income", "ˈɑː.pə.reɪ.tɪŋ ˈɪn.kʌm", "Lợi nhuận từ hoạt động kinh doanh"],
+["Bookkeeping", "ˈbʊkˌkiː.pɪŋ", "Ghi sổ kế toán"],
+["Accountant", "əˈkaʊn.tənt", "Kế toán viên"],
+["Taxation", "tækˈseɪ.ʃən", "Việc đánh thuế"],
+["Trial balance", "ˈtraɪ.əl ˈbæl.əns", "Bảng cân đối thử"],
+["Double entry", "ˈdʌb.əl ˈen.tri", "Ghi sổ kép"],
+["Retained earnings", "rɪˈteɪnd ˈɜːr.nɪŋz", "Lợi nhuận giữ lại"],
+["Cost of goods sold", "kɔːst əv ɡʊdz soʊld", "Giá vốn hàng bán", ["cogs"]],
+["Operating expense", "ˈɑː.pə.reɪ.tɪŋ ɪkˈspens", "Chi phí hoạt động", ["opex"]],
+["Capital expenditure", "ˈkæp.ə.təl ɪkˈspen.dɪ.tʃər", "Chi tiêu vốn (đầu tư tài sản cố định)", ["capex"]],
+["Fixed asset", "fɪkst ˈæs.et", "Tài sản cố định"],
+["Current asset", "ˈkɜːr.ənt ˈæs.et", "Tài sản ngắn hạn"],
+["Current liability", "ˈkɜːr.ənt ˌlaɪ.əˈbɪl.ə.ti", "Nợ ngắn hạn"],
+["Long-term debt", "ˌlɔːŋ ˈtɜːrm det", "Nợ dài hạn"],
+["Intangible asset", "ɪnˈtæn.dʒə.bəl ˈæs.et", "Tài sản vô hình"],
+["Goodwill", "ˌɡʊdˈwɪl", "Lợi thế thương mại"],
+["Prepaid expense", "ˌpriːˈpeɪd ɪkˈspens", "Chi phí trả trước"],
+["Deferred revenue", "dɪˈfɜːrd ˈrev.ən.uː", "Doanh thu chưa thực hiện"],
+["Accrued expense", "əˈkruːd ɪkˈspens", "Chi phí phải trả"],
+["Provision", "prəˈvɪʒ.ən", "Khoản dự phòng"],
+["Impairment", "ɪmˈper.mənt", "Suy giảm giá trị tài sản"],
+["Write-off", "ˈraɪt.ɔːf", "Xóa sổ"],
+["Bad debt", "ˌbæd ˈdet", "Nợ khó đòi"],
+["Salvage value", "ˈsæl.vɪdʒ ˈvæl.juː", "Giá trị thanh lý"],
+["Straight-line method", "ˌstreɪt laɪn ˈmeθ.əd", "Phương pháp khấu hao đường thẳng"],
+["Book value", "bʊk ˈvæl.juː", "Giá trị sổ sách"],
+["Historical cost", "hɪˈstɔːr.ɪ.kəl kɔːst", "Giá gốc"],
+["Fair value", "fer ˈvæl.juː", "Giá trị hợp lý"],
+["Materiality", "məˌtɪr.iˈæl.ə.ti", "Tính trọng yếu"],
+["Going concern", "ˈɡoʊ.ɪŋ kənˈsɜːrn", "Hoạt động liên tục"],
+["Consolidation", "kənˌsɑː.lɪˈdeɪ.ʃən", "Hợp nhất báo cáo tài chính"],
+["Subsidiary", "səbˈsɪd.i.er.i", "Công ty con"],
+["Petty cash", "ˌpet.i ˈkæʃ", "Quỹ tiền mặt chi tiêu vặt"],
+["Voucher", "ˈvaʊ.tʃər", "Chứng từ"],
+["Receipt", "rɪˈsiːt", "Biên lai"],
+["Purchase order", "ˈpɜːr.tʃəs ˈɔːr.dər", "Đơn đặt hàng"],
+["Budgeting", "ˈbʌdʒ.ɪ.tɪŋ", "Lập ngân sách"],
+["Forecast", "ˈfɔːr.kæst", "Dự báo"],
+["Variance", "ˈver.i.əns", "Chênh lệch"],
+["Break-even", "ˌbreɪk ˈiː.vən", "Hòa vốn"],
+["Profit margin", "ˈprɑː.fɪt ˈmɑːr.dʒɪn", "Biên lợi nhuận"],
+["Cost center", "kɔːst ˈsen.tər", "Trung tâm chi phí"],
+["Fixed cost", "fɪkst kɔːst", "Chi phí cố định"],
+["Variable cost", "ˈver.i.ə.bəl kɔːst", "Chi phí biến đổi"],
+["Cash basis", "kæʃ ˈbeɪ.sɪs", "Kế toán cơ sở tiền mặt"],
+["Accrual basis", "əˈkruː.əl ˈbeɪ.sɪs", "Kế toán cơ sở dồn tích"],
+["Value added tax", "ˈvæl.juː ˈæd.ɪd tæks", "Thuế giá trị gia tăng", ["vat"]],
+["Income tax", "ˈɪn.kʌm tæks", "Thuế thu nhập"],
+["Withholding tax", "wɪðˈhoʊl.dɪŋ tæks", "Thuế khấu trừ tại nguồn"],
+["Tax return", "tæks rɪˈtɜːrn", "Tờ khai thuế"],
+["Deduction", "dɪˈdʌk.ʃən", "Khoản khấu trừ"],
+["Working capital", "ˈwɜːr.kɪŋ ˈkæp.ə.təl", "Vốn lưu động"],
+["Solvency", "ˈsɑːl.vən.si", "Khả năng thanh toán nợ"],
+["Shareholders' equity", "ˈʃerˌhoʊl.dərz ˈek.wə.ti", "Vốn cổ đông"],
+["Share capital", "ʃer ˈkæp.ə.təl", "Vốn cổ phần"],
+["Treasury stock", "ˈtreʒ.ər.i stɑːk", "Cổ phiếu quỹ"],
+["Footnote", "ˈfʊt.noʊt", "Thuyết minh báo cáo tài chính"],
+["Disclosure", "dɪsˈkloʊ.ʒər", "Công bố thông tin"],
+["Internal control", "ɪnˈtɜːr.nəl kənˈtroʊl", "Kiểm soát nội bộ"],
+["Compliance", "kəmˈplaɪ.əns", "Tuân thủ"],
+["Chartered accountant", "ˈtʃɑːr.tərd əˈkaʊn.tənt", "Kế toán viên công chứng"],
+["Accounting standard", "əˈkaʊn.tɪŋ ˈstæn.dərd", "Chuẩn mực kế toán"],
+["Revenue recognition", "ˈrev.ən.uː ˌrek.əɡˈnɪʃ.ən", "Ghi nhận doanh thu"],
+["Matching principle", "ˈmætʃ.ɪŋ ˈprɪn.sə.pəl", "Nguyên tắc phù hợp"],
+["Prudence", "ˈpruː.dəns", "Nguyên tắc thận trọng"],
+["Turnover", "ˈtɜːrnˌoʊ.vər", "Doanh số"],
+["Earnings per share", "ˈɜːr.nɪŋz pər ʃer", "Lợi nhuận trên mỗi cổ phiếu", ["eps"]],
+["Accounting period", "əˈkaʊn.tɪŋ ˈpɪr.i.əd", "Kỳ kế toán"],
+["Chart of accounts", "tʃɑːrt əv əˈkaʊnts", "Hệ thống tài khoản"],
+["Cost accounting", "kɔːst əˈkaʊn.tɪŋ", "Kế toán chi phí"],
+["Management accounting", "ˈmæn.ɪdʒ.mənt əˈkaʊn.tɪŋ", "Kế toán quản trị"]]},
+fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',words:[
+["Investment banking", "ɪnˈvest.mənt ˈbæŋ.kɪŋ", "Ngân hàng đầu tư"],
+["Merger", "ˈmɜːr.dʒər", "Sáp nhập"],
+["Acquisition", "ˌæk.wəˈzɪʃ.ən", "Mua lại"],
+["Mergers and acquisitions", "ˈmɜːr.dʒərz ənd ˌæk.wəˈzɪʃ.ənz", "Mua bán và sáp nhập (M&A)", ["m and a", "m&a"]],
+["Initial public offering", "ɪˈnɪʃ.əl ˈpʌb.lɪk ˈɔː.fər.ɪŋ", "Chào bán cổ phiếu lần đầu ra công chúng (IPO)", ["ipo"]],
+["Underwriting", "ˈʌn.dər.raɪ.tɪŋ", "Bảo lãnh phát hành"],
+["Underwriter", "ˈʌn.dər.raɪ.tər", "Tổ chức bảo lãnh phát hành"],
+["Due diligence", "ˌduː ˈdɪl.ə.dʒəns", "Thẩm định chi tiết"],
+["Valuation", "ˌvæl.juˈeɪ.ʃən", "Định giá"],
+["Pitch book", "ˈpɪtʃ bʊk", "Tài liệu chào dịch vụ cho khách hàng"],
+["Leveraged buyout", "ˈlev.ər.ɪdʒd ˈbaɪ.aʊt", "Mua lại bằng vốn vay (LBO)", ["lbo"]],
+["Private equity", "ˈpraɪ.vət ˈek.wə.ti", "Vốn cổ phần tư nhân"],
+["Venture capital", "ˈven.tʃər ˈkæp.ə.təl", "Vốn đầu tư mạo hiểm"],
+["Hedge fund", "ˈhedʒ fʌnd", "Quỹ phòng hộ"],
+["Enterprise value", "ˈen.tər.praɪz ˈvæl.juː", "Giá trị doanh nghiệp"],
+["Equity value", "ˈek.wə.ti ˈvæl.juː", "Giá trị vốn chủ sở hữu"],
+["Discounted cash flow", "dɪsˈkaʊn.tɪd ˈkæʃ floʊ", "Dòng tiền chiết khấu (DCF)", ["dcf"]],
+["Comparable companies", "kəmˈper.ə.bəl ˈkʌm.pə.niz", "Các công ty tương đồng", ["comps"]],
+["Precedent transactions", "ˈpres.ɪ.dənt trænˈzæk.ʃənz", "Các giao dịch tiền lệ"],
+["Valuation multiple", "ˌvæl.juˈeɪ.ʃən ˈmʌl.tə.pəl", "Hệ số định giá"],
+["EBITDA", "iːˈbɪt.dɑː", "Lợi nhuận trước lãi vay, thuế và khấu hao", ["e bit da", "ebit da", "a bit da"]],
+["Synergy", "ˈsɪn.ər.dʒi", "Hiệu ứng cộng hưởng"],
+["Accretion", "əˈkriː.ʃən", "Tác động làm tăng EPS"],
+["Dilution", "daɪˈluː.ʃən", "Pha loãng cổ phiếu"],
+["Term sheet", "ˈtɜːrm ʃiːt", "Bản điều khoản sơ bộ"],
+["Letter of intent", "ˈlet.ər əv ɪnˈtent", "Thư bày tỏ ý định", ["loi"]],
+["Non-disclosure agreement", "ˌnɑːn.dɪsˈkloʊ.ʒər əˈɡriː.mənt", "Thỏa thuận bảo mật", ["nda"]],
+["Data room", "ˈdeɪ.tə ruːm", "Phòng dữ liệu"],
+["Bookrunner", "ˈbʊkˌrʌn.ər", "Tổ chức quản lý sổ lệnh"],
+["Roadshow", "ˈroʊd.ʃoʊ", "Chuỗi buổi giới thiệu với nhà đầu tư"],
+["Book building", "ˈbʊk ˌbɪl.dɪŋ", "Xây dựng sổ lệnh"],
+["Prospectus", "prəˈspek.təs", "Bản cáo bạch"],
+["Syndicate", "ˈsɪn.dɪ.kət", "Tổ hợp bảo lãnh"],
+["Greenshoe", "ˈɡriːn.ʃuː", "Quyền chọn phát hành thêm"],
+["Lock-up period", "ˈlɑːk.ʌp ˈpɪr.i.əd", "Thời gian hạn chế chuyển nhượng"],
+["Secondary offering", "ˈsek.ən.der.i ˈɔː.fər.ɪŋ", "Chào bán thứ cấp"],
+["Follow-on offering", "ˈfɑː.loʊ.ɑːn ˈɔː.fər.ɪŋ", "Chào bán bổ sung"],
+["Rights issue", "ˈraɪts ˌɪʃ.uː", "Phát hành quyền mua cổ phiếu"],
+["Private placement", "ˈpraɪ.vət ˈpleɪs.mənt", "Phát hành riêng lẻ"],
+["Debt financing", "det ˈfaɪ.næn.sɪŋ", "Tài trợ bằng nợ"],
+["Equity financing", "ˈek.wə.ti ˈfaɪ.næn.sɪŋ", "Tài trợ bằng vốn cổ phần"],
+["Capital markets", "ˈkæp.ə.təl ˈmɑːr.kɪts", "Thị trường vốn"],
+["Leverage", "ˈlev.ər.ɪdʒ", "Đòn bẩy tài chính"],
+["Mezzanine financing", "ˈmez.ə.niːn ˈfaɪ.næn.sɪŋ", "Tài trợ vốn lai (mezzanine)"],
+["High-yield bond", "ˌhaɪ ˈjiːld bɑːnd", "Trái phiếu lợi suất cao"],
+["Convertible bond", "kənˈvɜːr.tə.bəl bɑːnd", "Trái phiếu chuyển đổi"],
+["Covenant", "ˈkʌv.ən.ənt", "Điều khoản ràng buộc"],
+["Syndicated loan", "ˈsɪn.dɪ.keɪ.tɪd loʊn", "Khoản vay hợp vốn"],
+["Refinancing", "ˌriː.faɪˈnæn.sɪŋ", "Tái cấp vốn"],
+["Restructuring", "riːˈstrʌk.tʃər.ɪŋ", "Tái cấu trúc"],
+["Recapitalization", "ˌriː.kæp.ə.təl.əˈzeɪ.ʃən", "Cơ cấu lại vốn", ["recap"]],
+["Divestiture", "daɪˈves.tɪ.tʃər", "Thoái vốn"],
+["Spin-off", "ˈspɪn.ɔːf", "Tách công ty con độc lập"],
+["Carve-out", "ˈkɑːrv.aʊt", "Tách và bán một phần doanh nghiệp"],
+["Hostile takeover", "ˈhɑː.stəl ˈteɪkˌoʊ.vər", "Thâu tóm thù địch"],
+["Tender offer", "ˈten.dər ˈɔː.fər", "Chào mua công khai"],
+["Poison pill", "ˈpɔɪ.zən pɪl", "Biện pháp chống thâu tóm"],
+["White knight", "waɪt naɪt", "Bên mua thân thiện (hiệp sĩ trắng)"],
+["Fairness opinion", "ˈfer.nəs əˈpɪn.jən", "Ý kiến về tính hợp lý của giao dịch"],
+["Earn-out", "ˈɜːrn.aʊt", "Khoản thanh toán theo kết quả"],
+["Control premium", "kənˈtroʊl ˈpriː.mi.əm", "Phần bù kiểm soát"],
+["Purchase price", "ˈpɜːr.tʃəs praɪs", "Giá mua"],
+["Deal structure", "diːl ˈstrʌk.tʃər", "Cấu trúc giao dịch"],
+["Closing", "ˈkloʊ.zɪŋ", "Hoàn tất giao dịch"],
+["Sell-side", "ˈsel.saɪd", "Bên bán"],
+["Buy-side", "ˈbaɪ.saɪd", "Bên mua"],
+["Advisory", "ədˈvaɪ.zər.i", "Tư vấn"],
+["Mandate", "ˈmæn.deɪt", "Hợp đồng ủy nhiệm"],
+["Retainer fee", "rɪˈteɪ.nər fiː", "Phí duy trì"],
+["Success fee", "səkˈses fiː", "Phí thành công"],
+["Financial model", "faɪˈnæn.ʃəl ˈmɑː.dəl", "Mô hình tài chính"],
+["Sensitivity analysis", "ˌsen.səˈtɪv.ə.ti əˈnæl.ə.sɪs", "Phân tích độ nhạy"],
+["Terminal value", "ˈtɜːr.mɪ.nəl ˈvæl.juː", "Giá trị cuối kỳ"],
+["Discount rate", "ˈdɪs.kaʊnt reɪt", "Tỷ lệ chiết khấu"],
+["Cost of capital", "kɔːst əv ˈkæp.ə.təl", "Chi phí vốn"],
+["Weighted average cost of capital", "ˈweɪ.tɪd ˈæv.ər.ɪdʒ kɔːst əv ˈkæp.ə.təl", "Chi phí vốn bình quân gia quyền (WACC)", ["wacc", "whack"]],
+["Internal rate of return", "ɪnˈtɜːr.nəl reɪt əv rɪˈtɜːrn", "Tỷ suất hoàn vốn nội bộ (IRR)", ["irr"]],
+["Net present value", "net ˈprez.ənt ˈvæl.juː", "Giá trị hiện tại ròng (NPV)", ["npv"]],
+["Return on equity", "rɪˈtɜːrn ɑːn ˈek.wə.ti", "Tỷ suất lợi nhuận trên vốn chủ sở hữu (ROE)", ["roe"]],
+["Capital structure", "ˈkæp.ə.təl ˈstrʌk.tʃər", "Cấu trúc vốn"],
+["Market capitalization", "ˈmɑːr.kɪt ˌkæp.ə.təl.əˈzeɪ.ʃən", "Vốn hóa thị trường", ["market cap"]],
+["Share price", "ʃer praɪs", "Giá cổ phiếu"],
+["Stakeholder", "ˈsteɪkˌhoʊl.dər", "Bên liên quan"],
+["Dividend", "ˈdɪv.ə.dend", "Cổ tức"],
+["Portfolio", "pɔːrtˈfoʊ.li.oʊ", "Danh mục đầu tư"],
+["Liquidity", "lɪˈkwɪd.ə.ti", "Tính thanh khoản"],
+["Volatility", "ˌvɑː.ləˈtɪl.ə.ti", "Sự biến động"],
+["Derivative", "dɪˈrɪv.ə.tɪv", "Công cụ phái sinh"],
+["Securities", "sɪˈkjʊr.ə.tiz", "Chứng khoán"],
+["Collateral", "kəˈlæt.ər.əl", "Tài sản đảm bảo"],
+["Credit rating", "ˈkred.ɪt ˈreɪ.tɪŋ", "Xếp hạng tín nhiệm"],
+["Stock exchange", "stɑːk ɪksˈtʃeɪndʒ", "Sở giao dịch chứng khoán"],
+["Listing", "ˈlɪs.tɪŋ", "Niêm yết"],
+["Analyst", "ˈæn.əl.ɪst", "Chuyên viên phân tích"],
+["Managing director", "ˈmæn.ɪ.dʒɪŋ dəˈrek.tər", "Giám đốc điều hành"],
+["Bulge bracket", "ˈbʌldʒ ˌbræk.ɪt", "Nhóm ngân hàng đầu tư lớn nhất"],
+["Boutique bank", "buːˈtiːk bæŋk", "Ngân hàng đầu tư chuyên biệt"],
+["Arbitrage", "ˈɑːr.bə.trɑːʒ", "Kinh doanh chênh lệch giá"],
+["Exit strategy", "ˈek.sɪt ˈstræt.ə.dʒi", "Chiến lược thoái vốn"],
+["Deal flow", "ˈdiːl floʊ", "Nguồn giao dịch tiềm năng"]]},
+tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 7V3M14 7V3M10 21v-4M14 21v-4M7 10H3M7 14H3M21 10h-4M21 14h-4"/>',words:[
+["Artificial intelligence", "ˌɑːr.təˈfɪʃ.əl ɪnˈtel.ə.dʒəns", "Trí tuệ nhân tạo (AI)", ["ai", "a i"]],
+["Generative AI", "ˈdʒen.ər.ə.tɪv ˌeɪˈaɪ", "Trí tuệ nhân tạo tạo sinh"],
+["Large language model", "lɑːrdʒ ˈlæŋ.ɡwɪdʒ ˈmɑː.dəl", "Mô hình ngôn ngữ lớn (LLM)", ["llm"]],
+["Artifact", "ˈɑːr.tə.fækt", "Sản phẩm do AI tạo ra (artifact)"],
+["Plugin", "ˈplʌɡ.ɪn", "Phần bổ trợ"],
+["Connector", "kəˈnek.tər", "Trình kết nối"],
+["Prompt", "prɑːmpt", "Câu lệnh cho AI"],
+["Prompt engineering", "prɑːmpt ˌen.dʒɪˈnɪr.ɪŋ", "Kỹ thuật viết câu lệnh"],
+["Chatbot", "ˈtʃæt.bɑːt", "Trợ lý trò chuyện tự động"],
+["AI agent", "ˌeɪˈaɪ ˈeɪ.dʒənt", "Tác tử AI"],
+["Agentic", "eɪˈdʒen.tɪk", "Có khả năng tự hành động"],
+["Token", "ˈtoʊ.kən", "Đơn vị văn bản (token)"],
+["Context window", "ˈkɑːn.tekst ˈwɪn.doʊ", "Cửa sổ ngữ cảnh"],
+["Hallucination", "həˌluː.sɪˈneɪ.ʃən", "Ảo giác (AI bịa thông tin)"],
+["Fine-tuning", "ˌfaɪnˈtuː.nɪŋ", "Tinh chỉnh mô hình"],
+["Training data", "ˈtreɪ.nɪŋ ˈdeɪ.tə", "Dữ liệu huấn luyện"],
+["Machine learning", "məˈʃiːn ˈlɜːr.nɪŋ", "Học máy"],
+["Deep learning", "diːp ˈlɜːr.nɪŋ", "Học sâu"],
+["Neural network", "ˈnʊr.əl ˈnet.wɜːrk", "Mạng nơ-ron"],
+["Natural language processing", "ˈnætʃ.ər.əl ˈlæŋ.ɡwɪdʒ ˈprɑː.ses.ɪŋ", "Xử lý ngôn ngữ tự nhiên (NLP)", ["nlp"]],
+["Computer vision", "kəmˈpjuː.tər ˈvɪʒ.ən", "Thị giác máy tính"],
+["Inference", "ˈɪn.fər.əns", "Suy luận (chạy mô hình)"],
+["Embedding", "ɪmˈbed.ɪŋ", "Vector nhúng (embedding)"],
+["Vector database", "ˈvek.tər ˈdeɪ.tə.beɪs", "Cơ sở dữ liệu vector"],
+["Retrieval-augmented generation", "rɪˈtriː.vəl ɔːɡˈmen.tɪd ˌdʒen.əˈreɪ.ʃən", "Sinh nội dung có truy xuất (RAG)", ["rag"]],
+["Multimodal", "ˌmʌl.tiˈmoʊ.dəl", "Đa phương thức"],
+["Benchmark", "ˈbentʃ.mɑːrk", "Bài kiểm tra đánh giá"],
+["Parameter", "pəˈræm.ə.tər", "Tham số"],
+["Dataset", "ˈdeɪ.tə.set", "Tập dữ liệu"],
+["Reasoning", "ˈriː.zən.ɪŋ", "Khả năng suy luận"],
+["Chain of thought", "tʃeɪn əv θɔːt", "Chuỗi suy luận"],
+["Guardrails", "ˈɡɑːrd.reɪlz", "Giới hạn an toàn"],
+["Alignment", "əˈlaɪn.mənt", "Căn chỉnh AI theo giá trị con người"],
+["Bias", "ˈbaɪ.əs", "Thiên lệch"],
+["Transformer", "trænsˈfɔːr.mər", "Kiến trúc Transformer"],
+["GPU", "ˌdʒiː.piːˈjuː", "Bộ xử lý đồ họa", ["g p u", "graphics processing unit"]],
+["API", "ˌeɪ.piːˈaɪ", "Giao diện lập trình ứng dụng", ["a p i", "application programming interface"]],
+["Model Context Protocol", "ˈmɑː.dəl ˈkɑːn.tekst ˈproʊ.tə.kɑːl", "Giao thức ngữ cảnh mô hình (MCP)", ["mcp"]],
+["Skill", "skɪl", "Kỹ năng (gói hướng dẫn cho AI)"],
+["Extension", "ɪkˈsten.ʃən", "Tiện ích mở rộng"],
+["Workflow", "ˈwɜːrk.floʊ", "Quy trình làm việc"],
+["Integration", "ˌɪn.təˈɡreɪ.ʃən", "Tích hợp"],
+["Orchestration", "ˌɔːr.kəˈstreɪ.ʃən", "Điều phối"],
+["Copilot", "ˈkoʊˌpaɪ.lət", "Trợ lý đồng hành"],
+["Voice assistant", "vɔɪs əˈsɪs.tənt", "Trợ lý giọng nói"],
+["Speech recognition", "spiːtʃ ˌrek.əɡˈnɪʃ.ən", "Nhận dạng giọng nói"],
+["Text-to-speech", "ˌtekst tə ˈspiːtʃ", "Chuyển văn bản thành giọng nói"],
+["Image generation", "ˈɪm.ɪdʒ ˌdʒen.əˈreɪ.ʃən", "Tạo hình ảnh bằng AI"],
+["Deepfake", "ˈdiːp.feɪk", "Nội dung giả mạo bằng AI"],
+["Supervised learning", "ˈsuː.pər.vaɪzd ˈlɜːr.nɪŋ", "Học có giám sát"],
+["Reinforcement learning", "ˌriː.ɪnˈfɔːrs.mənt ˈlɜːr.nɪŋ", "Học tăng cường"],
+["Classification", "ˌklæs.ə.fəˈkeɪ.ʃən", "Phân loại"],
+["Prediction", "prɪˈdɪk.ʃən", "Dự đoán"],
+["Accuracy", "ˈæk.jər.ə.si", "Độ chính xác"],
+["Knowledge base", "ˈnɑː.lɪdʒ beɪs", "Cơ sở tri thức"],
+["Semantic search", "sɪˈmæn.tɪk sɜːrtʃ", "Tìm kiếm ngữ nghĩa"],
+["Synthetic data", "sɪnˈθet.ɪk ˈdeɪ.tə", "Dữ liệu tổng hợp"],
+["Sandbox", "ˈsænd.bɑːks", "Môi trường thử nghiệm cách ly"],
+["Latency", "ˈleɪ.tən.si", "Độ trễ"],
+["Scalability", "ˌskeɪ.ləˈbɪl.ə.ti", "Khả năng mở rộng"],
+["Responsible AI", "rɪˈspɑːn.sə.bəl ˌeɪˈaɪ", "AI có trách nhiệm"],
+["Data privacy", "ˈdeɪ.tə ˈpraɪ.və.si", "Quyền riêng tư dữ liệu"],
+["Robotics", "roʊˈbɑː.tɪks", "Ngành robot"],
+["Autonomous", "ɔːˈtɑː.nə.məs", "Tự hành"],
+["Automation", "ˌɔː.təˈmeɪ.ʃən", "Tự động hóa"],
+["Algorithm", "ˈæl.ɡə.rɪ.ðəm", "Thuật toán"],
+["Database", "ˈdeɪ.tə.beɪs", "Cơ sở dữ liệu"],
+["Software", "ˈsɔːft.wer", "Phần mềm"],
+["Hardware", "ˈhɑːrd.wer", "Phần cứng"],
+["Network", "ˈnet.wɜːrk", "Mạng lưới"],
+["Server", "ˈsɜːr.vər", "Máy chủ"],
+["Cloud computing", "klaʊd kəmˈpjuː.tɪŋ", "Điện toán đám mây"],
+["Data center", "ˈdeɪ.tə ˈsen.tər", "Trung tâm dữ liệu"],
+["Big data", "bɪɡ ˈdeɪ.tə", "Dữ liệu lớn"],
+["Analytics", "ˌæn.əˈlɪt.ɪks", "Phân tích dữ liệu"],
+["Encryption", "ɪnˈkrɪp.ʃən", "Mã hóa"],
+["Cybersecurity", "ˌsaɪ.bər.sɪˈkjʊr.ə.ti", "An ninh mạng"],
+["Firewall", "ˈfaɪər.wɔːl", "Tường lửa"],
+["Malware", "ˈmæl.wer", "Phần mềm độc hại"],
+["Phishing", "ˈfɪʃ.ɪŋ", "Lừa đảo qua mạng"],
+["Two-factor authentication", "ˌtuː ˈfæk.tər ɔːˌθen.təˈkeɪ.ʃən", "Xác thực hai yếu tố", ["2 factor authentication"]],
+["Password", "ˈpæs.wɜːrd", "Mật khẩu"],
+["Interface", "ˈɪn.tər.feɪs", "Giao diện"],
+["User experience", "ˈjuː.zər ɪkˈspɪr.i.əns", "Trải nghiệm người dùng (UX)", ["ux"]],
+["Application", "ˌæp.ləˈkeɪ.ʃən", "Ứng dụng"],
+["Programming", "ˈproʊ.ɡræm.ɪŋ", "Lập trình"],
+["Developer", "dɪˈvel.ə.pər", "Lập trình viên"],
+["Source code", "sɔːrs koʊd", "Mã nguồn"],
+["Open source", "ˌoʊ.pən ˈsɔːrs", "Mã nguồn mở"],
+["Debugging", "diːˈbʌɡ.ɪŋ", "Gỡ lỗi"],
+["Deployment", "dɪˈplɔɪ.mənt", "Triển khai"],
+["Version control", "ˈvɜːr.ʒən kənˈtroʊl", "Quản lý phiên bản"],
+["Repository", "rɪˈpɑː.zə.tɔːr.i", "Kho mã nguồn"],
+["Framework", "ˈfreɪm.wɜːrk", "Khung phát triển"],
+["Backend", "ˈbæk.end", "Phần xử lý phía máy chủ"],
+["Frontend", "ˈfrʌnt.end", "Phần giao diện phía người dùng"],
+["Operating system", "ˈɑː.pə.reɪ.tɪŋ ˈsɪs.təm", "Hệ điều hành"],
+["Blockchain", "ˈblɑːk.tʃeɪn", "Chuỗi khối"],
+["Virtual reality", "ˈvɜːr.tʃu.əl riˈæl.ə.ti", "Thực tế ảo (VR)", ["vr"]],
+["Internet of Things", "ˈɪn.tər.net əv θɪŋz", "Internet vạn vật (IoT)", ["iot"]]]}};
+const SPEEDS={slow:{sp:80,gx:330,gap:215},normal:{sp:110,gx:310,gap:200},fast:{sp:145,gx:300,gap:190}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let best=store.get('sayfly-best',{}),speed=store.get('sayfly-pace','normal');
+if(!SPEEDS[speed])speed='normal';
+
+/* stage scaling */
+const box=$('box'),stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
+function fit(){
+  const vw=innerWidth,vh=innerHeight,inGame=G.state==='play'||G.state==='ready'||G.state==='paused';
+  if(!inGame){ // on a phone held upright, stretch the stage to the screen's shape instead of shrinking it
+    const r=vh/vw;H=r>1.25?Math.round(Math.max(640,Math.min(900,W*r))):844;GROUND=H-102;READY_Y=Math.round(H*.51);
+    stage.style.height=H+'px';cv.style.height=H+'px';stage.classList.toggle('short',H<740);
+    $('hint').style.top=Math.round(H*.6)+'px';
+    const g=document.querySelector('.gap');if(g&&!$('menu').classList.contains('hide'))MENU_Y=Math.round(g.offsetTop+g.offsetHeight/2+4);
+  }
+  const s=Math.min(vw/W,vh/H);box.style.width=W*s+'px';box.style.height=H*s+'px';stage.style.transform=`scale(${s})`;
+  const d=(devicePixelRatio||1)*s;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);
+}
+
+/* sound effects */
+let ac=null;
+let primed=false;
+function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  if(!primed&&window.speechSynthesis){primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
+function tone(f1,f2,dur,type,vol){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+dur);g.gain.setValueAtTime(vol||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+dur)}catch(e){}}
+
+/* word matching */
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function same(a,b){if(a===b)return true;const st=x=>x.replace(/(es|s)$/,'');if(st(a)===st(b))return true;const L=b.length;return L>=7&&lev(a,b)<=(L>=11?2:1)}
+function findMatch(toks,target){const tj=norm(target).replace(/ /g,''),n=norm(target).split(' ').length;
+  for(let i=0;i<toks.length;i++)for(let k=1;k<=Math.min(n+2,toks.length-i);k++)if(same(toks.slice(i,i+k).join(''),tj))return i+k;return -1}
+
+/* game state */
+const G={state:'menu',topic:null,deck:[],cur:null,lastW:null,score:0,pillars:0,lives:3,stun:0,mult:1,frozen:false,tap:false,pipes:[],scroll:0,cloud:0,cfg:SPEEDS.normal,log:{},bird:{x:195,y:232,base:232,vy:0,wing:0,flapT:0,t:0,spin:0},msg:'',msgT:0};
+let TOP=222,TTS=null;
+addEventListener('resize',fit);fit();
+
+/* microphone: Claude dictation inside an artifact, browser speech recognition elsewhere, tap mode otherwise */
+const Mic={mode:'none',d:null,rec:null,want:false,on:false,sess:0,utt:0,key:'',off:0,lastSound:0,
+  setup(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(window.claude&&typeof claude.use==='function'){
+      Mic.mode='wait';setTimeout(()=>{if(Mic.mode==='wait'){Mic.slow=true;note()}},4000);
+      claude.use('dictation').then(d=>{
+        if(!d){Mic.mode='none';return note()}
+        Mic.d=d;Mic.mode='claude';if(G.tap&&(G.state==='play'||G.state==='ready'))setMsg('Microphone ready – tap the mic to use your voice');if(!$('noMicOv').classList.contains('hide'))nmRender();
+        d.onPartial(({text})=>Mic.heard('c'+Mic.utt,[text],false));
+        d.onFinal(({text})=>{Mic.heard('c'+Mic.utt,[text],true);Mic.utt++});
+        d.onState(({state})=>{const was=Mic.on;Mic.on=state==='listening';if(was&&!Mic.on)Mic.offSince=performance.now();micUI();if(!Mic.on&&Mic.want)Mic.lost()});
+        note()}).catch(()=>{Mic.mode='none';note()});
+      claude.use('tts').then(t=>{if(t)TTS=t}).catch(()=>{});
+    }else if(SR){
+      const r=new SR();r.lang='en-US';r.interimResults=true;r.maxAlternatives=5;r.continuous=!/Android/i.test(navigator.userAgent);
+      r.onstart=()=>{Mic.on=true;micUI()};
+      r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];Mic.heard('n'+Mic.sess+'-'+i,Array.from(res,a=>a.transcript),res.isFinal)}};
+      r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){Mic.mode='none';Mic.want=false;G.tap=true;note();applyMode();setMsg('Microphone blocked – press “I said it” after each word')}};
+      r.onend=()=>{Mic.on=false;Mic.offSince=performance.now();Mic.sess++;micUI();if(Mic.want)setTimeout(()=>{if(Mic.want&&!Mic.on){try{r.start()}catch(e){}}},150)};
+      Mic.rec=r;Mic.mode='native';
+    }
+    note();
+  },
+  start(){ // call straight from a click
+    if(Mic.mode==='claude'){Mic.want=true;Mic.d.start().catch(err=>{const c=err&&(err.code||err.message);Mic.want=false;if(c==='not_granted'){Mic.mode='none';G.tap=true;note();applyMode()}micUI()})}
+    else if(Mic.mode==='native'){Mic.want=true;try{Mic.rec.start()}catch(e){}}
+    micUI();
+  },
+  stop(){Mic.want=false;if(Mic.mode==='claude')return Mic.d.stop().catch(()=>{});if(Mic.mode==='native'){try{Mic.rec.abort()}catch(e){}}micUI();return Promise.resolve()},
+  lost(){setTimeout(()=>restartMic(0),250)},
+  heard(key,alts,final){
+    if(key!==Mic.key){Mic.key=key;Mic.off=0}
+    const toks=alts.map(a=>norm(a).split(' ').filter(Boolean));
+    const live=(G.state==='play'||G.state==='ready')&&!G.frozen&&!G.hold&&!G.tap&&!G.speaking&&performance.now()>(G.muteUntil||0)&&G.cur;
+    if(!live){Mic.off=toks[0].length;return}
+    Mic.lastSound=performance.now();
+    const say=[G.cur[0]].concat(G.cur[3]||[]);
+    for(const t of toks)for(const w of say){const m=findMatch(t.slice(Mic.off),w);if(m>=0){Mic.off+=m;said();return}}
+    const rest=toks[0].slice(Mic.off).join(' ');
+    if(rest)setMsg('Heard “'+rest+'”');
+    if(final){if(rest)wrong(rest);Mic.off=toks[0].length}
+  }};
+
+function note(){if(!$('noMicOv').classList.contains('hide'))nmRender();const n=$('note');n.textContent=
+  Mic.mode==='wait'?(Mic.slow?'The microphone is still getting ready. You can start now in tap mode, or wait a moment.':'Checking your microphone…'):
+  Mic.mode==='none'?'Voice isn’t available in this app or browser. Pick a topic to see your options.':
+  'Each column has one word. Say it before the bird gets there to open the gap. Tap the speaker to hear a word; missed words are read aloud.'}
+
+/* menu */
+function buildMenu(){
+  $('topics').innerHTML=Object.entries(TOPICS).map(([k,t])=>`<button class="topic" data-k="${k}"><span class="ic" style="background:${t.color}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b2f4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg></span><span><span class="tn disp">${esc(t.name)}</span><br><span class="tv">${esc(t.vn)} · ${t.words.length} words</span></span><span class="best">Best<b>${best[k]||0}</b></span></button>`).join('');
+  for(const b of $('seg').children)b.classList.toggle('on',b.dataset.s===speed);
+}
+$('topics').addEventListener('click',e=>{const b=e.target.closest('.topic');if(!b)return;
+  if(Mic.mode==='claude'||Mic.mode==='native')startGame(b.dataset.k);else{G.topic=b.dataset.k;unlock();nmRender();$('noMicOv').classList.remove('hide')}});
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function nmRender(){
+  const ready=Mic.mode==='claude'||Mic.mode==='native',v=$('nmVoice');
+  if(ready){$('nmT').textContent='Microphone ready';$('nmM').textContent='Start when you are ready, then say each word out loud.';v.disabled=false;v.textContent='Start with voice';v.classList.remove('hide')}
+  else if(Mic.mode==='wait'){$('nmT').textContent='Getting the mic ready…';$('nmM').textContent='This can take a few seconds. The button below lights up when your microphone is ready.';v.disabled=true;v.textContent='Waiting for microphone…';v.classList.remove('hide')}
+  else{$('nmT').textContent="Voice isn't available here";v.classList.add('hide');
+    $('nmM').textContent=isIOS?'On iPhone and iPad, this game cannot use the microphone inside Claude. For voice play, open the link in Chrome on a computer. You can still practise here: say each word out loud, then press “I said it”.'
+      :'This app or browser does not let the game use your microphone. For voice play, open the link in Chrome on a computer or an Android phone. You can still practise here: say each word out loud, then press “I said it”.'}
+}
+$('nmVoice').onclick=()=>{$('noMicOv').classList.add('hide');startGame(G.topic)};
+$('nmPractice').onclick=()=>{$('noMicOv').classList.add('hide');startGame(G.topic,true)};
+$('nmBack').onclick=()=>$('noMicOv').classList.add('hide');
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=b.dataset.s;store.set('sayfly-pace',speed);buildMenu()});
+
+function show(scr){$('menu').classList.toggle('hide',scr!=='menu');$('game').classList.toggle('hide',scr==='menu');$('pauseOv').classList.add('hide');$('overOv').classList.add('hide');$('noMicOv').classList.add('hide')}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function startGame(k,practice){
+  unlock();
+  if(k)G.topic=k;
+  const voice=Mic.mode==='claude'||Mic.mode==='native';
+  if(!voice&&!practice){nmRender();$('noMicOv').classList.remove('hide');return}
+  G.tap=!voice;
+  Mic.offSince=performance.now();
+  if(!G.tap)Mic.start(); // first, while still inside the click
+  Object.assign(G,{muteUntil:0,missWord:null,speaking:false,hold:false,pending:null,cfg:SPEEDS[speed],score:0,pillars:0,lives:3,stun:0,mult:1,pipes:[],log:{},deck:[],cur:null,lastW:null,frozen:false,state:'ready'});
+  G.bird={x:BX,y:READY_Y,base:READY_Y,vy:0,wing:0,flapT:0,t:0,spin:0};
+  $('lab').textContent='Say this word';$('card').classList.remove('miss');
+  show('game');applyMode();spawn(W+40);syncCard();hud();hint();micUI();
+}
+function logW(w,kind){if(!w)return;const r=G.log[w[0]]||(G.log[w[0]]={w,ok:0,bad:0,skip:0,hit:0});r[kind]++}
+function anim(cls){const c=$('card');c.classList.remove('pop','shake');void c.offsetWidth;c.classList.add(cls)}
+function hud(){
+  $('score').textContent=G.score;
+  const hp='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z';
+  $('hearts').innerHTML=[0,1,2].map(i=>`<svg width="22" height="22" viewBox="0 0 24 24"><path d="${hp}" fill="${i<G.lives?'#ef476f':'none'}" stroke="#ef476f" stroke-width="2"/></svg>`).join('');
+}
+function applyMode(){$('saidB').classList.toggle('hide',!G.tap);const c=$('card');TOP=c.offsetTop+c.offsetHeight+14;hint();micUI()}
+function hint(){const h=$('hint');h.classList.toggle('hide',G.state!=='ready');$('hintT').textContent=G.tap?'Say it out loud, then press “I said it”':'Say the word to open the gap!'}
+let bubT=0;
+function bubble(txt,bad){const b=$('bub');b.textContent=txt;b.className=bad?'bad':'';bubT=performance.now()+1100}
+function setMsg(m){G.msg=m;G.msgT=performance.now()+2500;micUI()}
+
+function said(){
+  if((G.state!=='play'&&G.state!=='ready')||G.frozen||G.hold)return;
+  const p=target();if(!p)return;
+  if(G.state==='ready'){G.state='play';hint()}
+  p.cleared=true;G.score++;G.mult=1+Math.min(.35,Math.floor(G.score/5)*.05);logW(p.w,'ok');G.bird.flapT=.6;
+  bubble('Great! +1 ✓');tone(523,1046,.2,'triangle',.12);anim('pop');setMsg(G.tap?'':'Gap open! Next word…');
+  syncCard();hud();
+}
+function wrong(heard){
+  if((G.state!=='play'&&G.state!=='ready')||G.hold)return;
+  logW(G.cur,'bad');bubble('Try again',true);anim('shake');tone(240,170,.15,'square',.04);
+  setMsg('Heard “'+heard+'” – try again');
+}
+function skip(){if((G.state!=='play'&&G.state!=='ready')||G.hold)return;const p=target();if(!p)return;logW(p.w,'skip');setMsg('Skipped “'+p.w[0]+'”');p.w=draw1();syncCard()}
+function crash(p){
+  p.crashed=true;p.cleared=true;p.delay=.45;G.stun=1;G.lives--;logW(p.w,'hit');G.missWord=p.w[0];
+  bubble('Bonk! Missed',true);tone(160,60,.3,'sawtooth',.1);setMsg('That word was “'+p.w[0]+'”');
+  G.hold=true;$('lab').textContent='Missed! Listen…';$('card').classList.add('miss');anim('shake');
+  hud();
+}
+function releaseCard(){
+  if(!G.hold)return;G.hold=false;$('lab').textContent='Say this word';$('card').classList.remove('miss');
+  syncCard();if(G.state==='play')anim('pop');
+}
+function over(){
+  G.state='over';Mic.stop();
+  const prev=best[G.topic]||0;if(G.score>prev){best[G.topic]=G.score;store.set('sayfly-best',best)}
+  $('oScore').textContent=G.score;
+  $('oPillars').textContent='Columns passed: '+G.pillars;
+  $('oBest').textContent=G.score>prev&&G.score>0?'New best!':'Best: '+(best[G.topic]||0);
+  const rev=Object.values(G.log).filter(r=>r.bad||r.skip||r.hit).sort((a,b)=>(b.bad+b.skip+b.hit)-(a.bad+a.skip+a.hit)).slice(0,8);
+  $('oRev').innerHTML=rev.length?rev.map(r=>`<button data-w="${esc(r.w[0])}"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z" fill="#6b4a80"/></svg><b>${esc(r.w[0])}</b><span>${esc(r.w[2])}</span></button>`).join(''):'<p>Clean run, nothing to review. Tuyệt vời!</p>';
+  $('overOv').classList.remove('hide');
+}
+function pauseGame(title,msg,btn){
+  if(G.state!=='play'&&G.state!=='ready')return;
+  G.prev=G.state;G.state='paused';Mic.stop();
+  $('pT').textContent=title||'Paused';$('pM').textContent=msg||'Tạm dừng – take a breath.';$('resumeB').textContent=btn||'Resume';
+  $('pauseOv').classList.remove('hide');
+}
+function needTap(){pauseGame('Mic is off','The microphone turned itself off. Tap below to turn it back on.','Turn mic on')}
+function micDown(){return Mic.want&&!Mic.on&&!G.tap&&performance.now()-(Mic.offSince||0)>400}
+function restartMic(n){
+  if(!Mic.want||Mic.on||G.tap||(G.state!=='play'&&G.state!=='ready'))return;
+  if(Mic.mode==='claude')Mic.d.start().catch(()=>{});
+  else if(Mic.mode==='native'){try{Mic.rec.start()}catch(e){}}
+  setTimeout(()=>{if(Mic.want&&!Mic.on&&!G.tap&&(G.state==='play'||G.state==='ready')){if(n<3)restartMic(n+1);else needTap()}},[500,1000,2000,2500][n]||2500);
+}
+function upgradeToVoice(){ // a game started before the mic was ready: the first tap turns the mic on
+  if(G.tap&&(Mic.mode==='claude'||Mic.mode==='native')&&(G.state==='play'||G.state==='ready')){G.tap=false;Mic.start();applyMode();setMsg('Microphone on – say the word!');return true}
+  return false}
+function resume(){if(G.state!=='paused')return;if(!G.tap)Mic.start();G.state=G.prev||'play';$('pauseOv').classList.add('hide')}
+function toMenu(){G.state='menu';Mic.stop();G.bird={x:195,y:MENU_Y,vy:0,wing:0,flapT:0,t:0};buildMenu();show('menu');fit()}
+
+let VOICE=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();VOICE=v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
+if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const within=(p,ms)=>Promise.race([p,wait(ms).then(()=>{throw 'timeout'})]);
+function sayNative(text){return new Promise(res=>{
+  const s=window.speechSynthesis;if(!s)return res(false);
+  try{s.cancel();s.resume()}catch(e){}
+  setTimeout(()=>{ // Chrome can drop an utterance spoken right after cancel()
+    try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=.85;
+      let done=false;const fin=ok=>{if(!done){done=true;res(ok)}};
+      u.onend=()=>fin(true);u.onerror=()=>fin(false);s.speak(u);setTimeout(()=>fin(true),Math.max(3000,text.length*170))}
+    catch(e){res(false)}},80)})}
+async function speakWord(text){
+  // While the mic is on, Claude's voice is refused, so use the device's own voice and keep listening.
+  if(TTS&&!Mic.on){try{await within(TTS.speak(text,{language:'en',rate:.9}),9000);return}catch(e){}}
+  if(window.speechSynthesis&&await sayNative(text))return;
+  if(TTS){ // last resort: no device voice, so pause the mic briefly for Claude's voice
+    const was=Mic.want;if(was){try{await within(Mic.stop(),1500)}catch(e){}}
+    try{await within(TTS.speak(text,{language:'en',rate:.9}),9000)}catch(e){}
+    if(was){Mic.want=true;restartMic(0)}
+  }
+}
+async function hear(text,after){
+  unlock();if(G.speaking){if(after)G.pending=after;return}G.speaking=true;
+  if(G.state==='play'||G.state==='ready')G.frozen=true;
+  setMsg('Listen: “'+text+'”');
+  try{await speakWord(text)}catch(e){}
+  const f=G.pending;G.pending=null;if(f)f();if(after)after();
+  G.muteUntil=performance.now()+700; // ignore the tail of the game's own voice
+  G.frozen=false;G.speaking=false;micUI();
+}
+
+function micUI(){
+  const m=$('mic'),now=performance.now(),tapM=G.tap;
+  m.classList.toggle('tap',tapM);m.classList.toggle('off',!tapM&&!Mic.on);m.classList.toggle('live',!tapM&&Mic.on);
+  let t1,t2;
+  if(G.speaking){t1='Playing the word…';t2='Listen carefully'}
+  else if(G.state==='play'&&micDown()){t1='Reconnecting mic…';t2='The game waits until it is back'}
+  else if(tapM){t1='No microphone';t2='Say it out loud, then press “I said it”'}
+  else if(Mic.on){t1='Listening…';t2='Say the word to open the gap!'}
+  else if(Mic.want){t1='Starting mic…';t2='Allow the microphone if asked'}
+  else{t1='Mic is off';t2='Tap the mic to start listening'}
+  if(G.msg&&now<G.msgT)t2=G.msg;
+  $('t1').textContent=t1;$('t2').textContent=t2;
+}
+
+/* input */
+$('skipB').onclick=e=>{e.stopPropagation();skip()};
+$('hearB').onclick=e=>{e.stopPropagation();if(G.cur)hear(G.cur[0])};
+$('pauseB').onclick=e=>{e.stopPropagation();pauseGame()};
+$('micB').onclick=e=>{e.stopPropagation();unlock();if(upgradeToVoice())return;if(G.tap)setMsg('Use “I said it” on the card');else if(!Mic.on)Mic.start()};
+$('saidB').onclick=e=>{e.stopPropagation();unlock();if(G.tap)said()};
+$('resumeB').onclick=resume;$('quitB').onclick=toMenu;
+$('againB').onclick=()=>startGame(null,G.tap);$('menuB').onclick=toMenu;
+$('oRev').onclick=e=>{const b=e.target.closest('button');if(b)hear(b.dataset.w)};
+addEventListener('keydown',e=>{
+  if((e.key==='Escape'||e.key==='p')&&G.state==='play')pauseGame();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+
+/* world update: each column is closed until its word is said */
+function draw1(){const ws=TOPICS[G.topic].words;if(!G.deck.length){G.deck=shuffle(ws.slice());if(G.lastW&&G.deck[0]===G.lastW)G.deck.push(G.deck.shift())}return G.lastW=G.deck.shift()}
+function spawn(x){const c=G.cfg,lo=TOP+c.gap/2+(H<740?20:40),hi=GROUND-c.gap/2-(H<740?24:60),prev=G.pipes.length?G.pipes[G.pipes.length-1].c:(lo+hi)/2;
+  let cy=prev+(Math.random()*2-1)*200;cy=lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,cy));
+  G.pipes.push({x,c:cy,w:draw1(),cleared:false,open:0,delay:0,passed:false,crashed:false})}
+function target(){return G.pipes.find(p=>!p.cleared&&!p.passed)}
+function syncCard(){
+  if(G.hold)return;
+  let p=target();
+  if(!p&&G.topic&&G.state!=='menu'){const l=G.pipes[G.pipes.length-1];spawn(l?l.x+G.cfg.gx:W+40);p=target()}
+  const w=p?p.w:null;if(w===G.cur)return;G.cur=w;if(!w)return;
+  const el=$('word'),L=w[0].length;
+  el.textContent=w[0];el.style.fontSize=(L<=9?42:L<=13?35:L<=16?29:26)+'px';
+  $('ipa').textContent='/'+w[1]+'/';$('ipa').style.fontSize=w[1].length>26?'13px':'';$('vn').textContent=w[2];$('vn').style.fontSize=w[2].length>30?'16px':'';
+  const c=$('card');TOP=c.offsetTop+c.offsetHeight+14;
+}
+function update(dt){
+  const b=G.bird,c=G.cfg,play=G.state==='play'&&!G.frozen&&!micDown();
+  if(G.state==='menu'||(play&&G.stun<=0))G.scroll+=dt*c.sp*G.mult;
+  if(G.state!=='paused'&&G.state!=='over')G.cloud+=dt*10;
+  b.t+=dt;b.flapT-=dt;if(G.state!=='paused'&&G.state!=='over'&&!G.frozen)b.wing+=dt*(b.flapT>0?24:7);
+  if(G.state==='menu'){b.x=195;b.y=MENU_Y+Math.sin(b.t*2.2)*8;return}
+  if(G.state==='ready'){b.x=BX;b.base=READY_Y;b.y=READY_Y+Math.sin(b.t*2.5)*9;return}
+  if(!play)return;
+  const sp=c.sp*G.mult,r=19;
+  for(const p of G.pipes)if(p.cleared&&p.open<1){if(p.delay>0)p.delay-=dt;else p.open=Math.min(1,p.open+dt/.3)}
+  if(G.stun>0){
+    G.stun-=dt;const q=Math.min(1,1-G.stun);
+    b.x=BX-46*Math.sin(Math.PI*q);b.spin=Math.sin(q*Math.PI*3)*.7*(1-q);
+    if(G.stun<=0){b.x=BX;b.spin=0;const mw=G.missWord;G.missWord=null;if(G.lives<=0){over();hear(mw,releaseCard);return}hear(mw,releaseCard)}
+  }else{
+    for(const p of G.pipes)p.x-=sp*dt;
+    let last=G.pipes[G.pipes.length-1];
+    if(!last||last.x<W+30-c.gx)spawn(last?last.x+c.gx:W+40);
+    G.pipes=G.pipes.filter(p=>p.x>-110);
+    syncCard();
+  }
+  // fly toward the gap of the next column once its word has been said
+  const nx=G.pipes.find(p=>!p.passed);
+  const ty=nx&&nx.cleared?nx.c:b.base,V=G.stun>0?520:380,step=Math.max(-V*dt,Math.min(V*dt,ty-b.base));
+  b.base=Math.max(TOP+24,Math.min(GROUND-26,b.base+step));b.vy=step/dt;
+  if(step<-.5)b.flapT=Math.max(b.flapT,.15);
+  b.y=b.base+Math.sin(b.t*3)*3;
+  for(const p of G.pipes){
+    if(!p.passed&&p.x+PW+6<b.x-r){p.passed=true;if(!p.crashed){G.pillars++;tone(880,990,.08,'sine',.06)}}
+    if(G.stun>0||p.passed||p.crashed)continue;
+    if(b.x+r>p.x-6&&b.x-r<p.x+PW+6){
+      const half=c.gap*(1-Math.pow(1-p.open,3))/2;
+      if(b.y-r<p.c-half||b.y+r>p.c+half){crash(p);break}
+    }
+  }
+}
+
+/* drawing */
+function ell(x,y,rx,ry){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2)}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const CLOUDS=[{x:30,y:280,k:1,s:1},{x:250,y:380,k:.8,s:.7},{x:420,y:520,k:.9,s:.85},{x:150,y:610,k:.7,s:.6}];
+function cloud(x,y,k){ctx.fillStyle='#ffffffe8';rr(x,y,110*k,34*k,17*k);ctx.fill();ell(x+40*k,y+4*k,24*k,24*k);ctx.fill();ell(x+72*k,y+8*k,18*k,18*k);ctx.fill()}
+function lock(x,y,a,s){ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#fff';ctx.strokeStyle='#6b4a80';ctx.lineWidth=3;ell(0,0,17,17);ctx.fill();ctx.stroke();
+  ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-3,5,Math.PI,0);ctx.stroke();ctx.fillStyle='#6b4a80';rr(-7,-3,14,11,2);ctx.fill();ctx.restore()}
+function pipe(x,y0,y1,capY){
+  const g=ctx.createLinearGradient(x,0,x+PW,0);g.addColorStop(0,'#b184c9');g.addColorStop(.45,'#e3c6f0');g.addColorStop(1,'#b184c9');
+  ctx.fillStyle=g;ctx.strokeStyle='#6b4a80';ctx.lineWidth=3;rr(x,y0,PW,y1-y0,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d7b2ea';rr(x-6,capY,PW+12,22,8);ctx.fill();ctx.stroke();
+}
+function bird(x,y,rot,wing,alpha){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.strokeStyle='#7a3e0c';ctx.lineWidth=3;
+  ctx.save();ctx.translate(-4,-25);ctx.rotate(-.35);ctx.fillStyle='#ff9f43';ell(0,0,6,10);ctx.fill();ctx.stroke();ctx.restore();
+  const g=ctx.createRadialGradient(-8,-10,4,0,0,34);g.addColorStop(0,'#ffd98a');g.addColorStop(1,'#ff9f43');ctx.fillStyle=g;ell(0,0,31,26);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff1cf';ell(-5,12,15,9);ctx.fill();
+  ctx.fillStyle='#ef476f';ctx.beginPath();ctx.moveTo(25,-3);ctx.lineTo(45,5);ctx.lineTo(25,13);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.lineWidth=2;ell(13,-8,9,9);ctx.fill();ctx.stroke();ctx.fillStyle='#222';ell(16,-7,4,4.5);ctx.fill();
+  ctx.save();ctx.translate(-14,0);ctx.rotate(-.4+Math.sin(wing)*.55);ctx.fillStyle='#ffb85c';ctx.lineWidth=3;ell(-6,0,15,10);ctx.fill();ctx.stroke();ctx.restore();
+  ctx.restore();
+}
+function draw(t){
+  let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7fc8f8');g.addColorStop(.55,'#bfe6ff');g.addColorStop(1,'#ffe8c2');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.shadowColor='#ffd166aa';ctx.shadowBlur=40;ctx.fillStyle='#ffd166';ell(322,300,36,36);ctx.fill();ctx.restore();
+  for(const c of CLOUDS){const span=W+240,x=((c.x-G.cloud*c.s)%span+span)%span-120;cloud(x,c.y,c.k)}
+  const ho=(G.scroll*.15)%420;
+  for(let i=-1;i<2;i++){const x=i*420-ho;ctx.fillStyle='#9ad19a';ell(x+120,GROUND+30,240,140);ctx.fill();ctx.fillStyle='#7cc47f';ell(x+330,GROUND+30,170,105);ctx.fill()}
+  if(G.state!=='menu'){const tg=target();for(const p of G.pipes){const e=1-Math.pow(1-p.open,3),half=G.cfg.gap*e/2,top=p.c-half,bot=p.c+half;pipe(p.x,-12,top,top-22);pipe(p.x,bot,GROUND+12,bot);if(p.open<1&&!p.crashed)lock(p.x+PW/2,p.c,1-p.open,p===tg?1+Math.sin(t*7)*.1:1)}}
+  ctx.fillStyle='#e9b872';ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='#deaa60';const off=G.scroll%28,gh=H-GROUND;
+  for(let x=-off;x<W+gh;x+=28){ctx.beginPath();ctx.moveTo(x,GROUND);ctx.lineTo(x+14,GROUND);ctx.lineTo(x+14-gh,H);ctx.lineTo(x-gh,H);ctx.fill()}
+  ctx.fillStyle='#6dbb5c';ctx.fillRect(0,GROUND,W,8);ctx.fillStyle='#5aa84a';ctx.fillRect(0,GROUND+8,W,3);
+  const b=G.bird,rot=G.state==='menu'||G.state==='ready'?Math.sin(b.t*2.2)*.06:Math.max(-.35,Math.min(.35,b.vy/500))+(b.spin||0);
+  bird(b.x,b.y,rot,b.wing,G.stun>0&&Math.sin(t*30)<0?.45:1);
+}
+
+const waves=[...document.querySelectorAll('#wave i')];
+let last=performance.now(),uiT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  update(dt);draw(now/1000);
+  if(G.state!=='menu'){
+    const bb=$('bub');
+    if(now<bubT){bb.classList.remove('hide');bb.style.transform=`translate(${G.bird.x+28}px,${G.bird.y-74}px)`}else bb.classList.add('hide');
+    const live=!G.tap&&Mic.on&&now-Mic.lastSound<700;
+    waves.forEach((w,i)=>w.style.height=(live?8+Math.abs(Math.sin(now/90+i*1.7))*24:G.tap?6:6+Math.abs(Math.sin(now/600+i))*4)+'px');
+    if(now>uiT){uiT=now+250;micUI()}
+  }
+  requestAnimationFrame(frame);
+}
+buildMenu();fit();Mic.setup();requestAnimationFrame(frame);
+try{document.fonts.ready.then(()=>{if(G.state==='menu')fit()})}catch(e){}
+window.SayFly={G,Mic,findMatch,said,startGame,T:TOPICS,sync:syncCard};
+}
+</script>
+</body></html>
