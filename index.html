@@ -32,6 +32,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #card{position:absolute;top:62px;left:40px;width:310px;background:#fff;border:3px solid var(--line);border-radius:22px;box-shadow:0 6px 0 var(--line),0 10px 20px #0003;padding:10px 16px 12px;text-align:center}
 #card .lab{font-size:13px;color:#9a86ab;font-weight:700}
 #word{font-weight:800;line-height:1.02;margin:2px 0 4px;text-wrap:balance;color:var(--ink)}
+#full{font-size:14px;font-style:italic;font-weight:700;color:var(--soft);margin:-2px 0 4px;line-height:1.25}
 #ipa{font-family:"Noto Sans","Segoe UI",sans-serif;font-weight:500}
 #ipaRow{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--soft);font-size:16px}
 #hearB{width:36px;height:36px;border-radius:50%;background:#efe4f6;display:grid;place-items:center;flex:none}
@@ -119,6 +120,7 @@ claude-share{position:absolute;top:10px;right:10px}
     <button id="skipB" aria-label="Skip this word">Skip</button>
     <div class="lab" id="lab">Say this word</div>
     <div id="word" class="disp"></div>
+    <div id="full" class="hide"></div>
     <div id="ipaRow"><span id="ipa"></span><button id="hearB" aria-label="Hear the word" title="Hear the word"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z" fill="#6b4a80"/></svg></button></div>
     <div id="vn"></div>
     <button id="saidB" class="hide">I said it ✓</button>
@@ -193,13 +195,13 @@ acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5"
 ["Operating income", "ˈɑː.pə.reɪ.tɪŋ ˈɪn.kʌm", "Lợi nhuận từ hoạt động kinh doanh"],
 ["Bookkeeping", "ˈbʊkˌkiː.pɪŋ", "Ghi sổ kế toán"],
 ["Accountant", "əˈkaʊn.tənt", "Kế toán viên"],
-["Taxation", "tækˈseɪ.ʃən", "Việc đánh thuế"],
-["Trial balance", "ˈtraɪ.əl ˈbæl.əns", "Bảng cân đối thử"],
+["Taxation", "tækˈseɪ.ʃən", "Đánh thuế"],
+["Trial balance", "ˈtraɪ.əl ˈbæl.əns", "Bảng cân đối số phát sinh"],
 ["Double entry", "ˈdʌb.əl ˈen.tri", "Ghi sổ kép"],
 ["Retained earnings", "rɪˈteɪnd ˈɜːr.nɪŋz", "Lợi nhuận giữ lại"],
 ["Cost of goods sold", "kɔːst əv ɡʊdz soʊld", "Giá vốn hàng bán", ["cogs"]],
 ["Operating expense", "ˈɑː.pə.reɪ.tɪŋ ɪkˈspens", "Chi phí hoạt động", ["opex"]],
-["Capital expenditure", "ˈkæp.ə.təl ɪkˈspen.dɪ.tʃər", "Chi tiêu vốn (đầu tư tài sản cố định)", ["capex"]],
+["Capital expenditure", "ˈkæp.ə.təl ɪkˈspen.dɪ.tʃər", "Chi phí đầu tư tài sản cố định (CAPEX)", ["capex"]],
 ["Fixed asset", "fɪkst ˈæs.et", "Tài sản cố định"],
 ["Current asset", "ˈkɜːr.ənt ˈæs.et", "Tài sản ngắn hạn"],
 ["Current liability", "ˈkɜːr.ənt ˌlaɪ.əˈbɪl.ə.ti", "Nợ ngắn hạn"],
@@ -222,7 +224,7 @@ acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5"
 ["Going concern", "ˈɡoʊ.ɪŋ kənˈsɜːrn", "Hoạt động liên tục"],
 ["Consolidation", "kənˌsɑː.lɪˈdeɪ.ʃən", "Hợp nhất báo cáo tài chính"],
 ["Subsidiary", "səbˈsɪd.i.er.i", "Công ty con"],
-["Petty cash", "ˌpet.i ˈkæʃ", "Quỹ tiền mặt chi tiêu vặt"],
+["Petty cash", "ˌpet.i ˈkæʃ", "Quỹ tiền mặt chi tiêu nhỏ"],
 ["Voucher", "ˈvaʊ.tʃər", "Chứng từ"],
 ["Receipt", "rɪˈsiːt", "Biên lai"],
 ["Purchase order", "ˈpɜːr.tʃəs ˈɔːr.dər", "Đơn đặt hàng"],
@@ -234,8 +236,8 @@ acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5"
 ["Cost center", "kɔːst ˈsen.tər", "Trung tâm chi phí"],
 ["Fixed cost", "fɪkst kɔːst", "Chi phí cố định"],
 ["Variable cost", "ˈver.i.ə.bəl kɔːst", "Chi phí biến đổi"],
-["Cash basis", "kæʃ ˈbeɪ.sɪs", "Kế toán cơ sở tiền mặt"],
-["Accrual basis", "əˈkruː.əl ˈbeɪ.sɪs", "Kế toán cơ sở dồn tích"],
+["Cash basis", "kæʃ ˈbeɪ.sɪs", "Kế toán theo cơ sở tiền mặt"],
+["Accrual basis", "əˈkruː.əl ˈbeɪ.sɪs", "Kế toán theo cơ sở dồn tích"],
 ["Value added tax", "ˈvæl.juː ˈæd.ɪd tæks", "Thuế giá trị gia tăng", ["vat"]],
 ["Income tax", "ˈɪn.kʌm tæks", "Thuế thu nhập"],
 ["Withholding tax", "wɪðˈhoʊl.dɪŋ tæks", "Thuế khấu trừ tại nguồn"],
@@ -243,7 +245,7 @@ acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5"
 ["Deduction", "dɪˈdʌk.ʃən", "Khoản khấu trừ"],
 ["Working capital", "ˈwɜːr.kɪŋ ˈkæp.ə.təl", "Vốn lưu động"],
 ["Solvency", "ˈsɑːl.vən.si", "Khả năng thanh toán nợ"],
-["Shareholders' equity", "ˈʃerˌhoʊl.dərz ˈek.wə.ti", "Vốn cổ đông"],
+["Shareholders' equity", "ˈʃerˌhoʊl.dərz ˈek.wə.ti", "Vốn chủ sở hữu của cổ đông"],
 ["Share capital", "ʃer ˈkæp.ə.təl", "Vốn cổ phần"],
 ["Treasury stock", "ˈtreʒ.ər.i stɑːk", "Cổ phiếu quỹ"],
 ["Footnote", "ˈfʊt.noʊt", "Thuyết minh báo cáo tài chính"],
@@ -255,7 +257,7 @@ acc:{name:'Accounting',vn:'Kế toán',color:'#06d6a0',icon:'<rect x="5" y="2.5"
 ["Revenue recognition", "ˈrev.ən.uː ˌrek.əɡˈnɪʃ.ən", "Ghi nhận doanh thu"],
 ["Matching principle", "ˈmætʃ.ɪŋ ˈprɪn.sə.pəl", "Nguyên tắc phù hợp"],
 ["Prudence", "ˈpruː.dəns", "Nguyên tắc thận trọng"],
-["Turnover", "ˈtɜːrnˌoʊ.vər", "Doanh số"],
+["Turnover", "ˈtɜːrnˌoʊ.vər", "Doanh thu (doanh số)"],
 ["Earnings per share", "ˈɜːr.nɪŋz pər ʃer", "Lợi nhuận trên mỗi cổ phiếu", ["eps"]],
 ["Accounting period", "əˈkaʊn.tɪŋ ˈpɪr.i.əd", "Kỳ kế toán"],
 ["Chart of accounts", "tʃɑːrt əv əˈkaʊnts", "Hệ thống tài khoản"],
@@ -269,9 +271,9 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Initial public offering", "ɪˈnɪʃ.əl ˈpʌb.lɪk ˈɔː.fər.ɪŋ", "Chào bán cổ phiếu lần đầu ra công chúng (IPO)", ["ipo"]],
 ["Underwriting", "ˈʌn.dər.raɪ.tɪŋ", "Bảo lãnh phát hành"],
 ["Underwriter", "ˈʌn.dər.raɪ.tər", "Tổ chức bảo lãnh phát hành"],
-["Due diligence", "ˌduː ˈdɪl.ə.dʒəns", "Thẩm định chi tiết"],
+["Due diligence", "ˌduː ˈdɪl.ə.dʒəns", "Thẩm định chuyên sâu"],
 ["Valuation", "ˌvæl.juˈeɪ.ʃən", "Định giá"],
-["Pitch book", "ˈpɪtʃ bʊk", "Tài liệu chào dịch vụ cho khách hàng"],
+["Pitch book", "ˈpɪtʃ bʊk", "Tài liệu thuyết trình chào mời khách hàng"],
 ["Leveraged buyout", "ˈlev.ər.ɪdʒd ˈbaɪ.aʊt", "Mua lại bằng vốn vay (LBO)", ["lbo"]],
 ["Private equity", "ˈpraɪ.vət ˈek.wə.ti", "Vốn cổ phần tư nhân"],
 ["Venture capital", "ˈven.tʃər ˈkæp.ə.təl", "Vốn đầu tư mạo hiểm"],
@@ -279,12 +281,12 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Enterprise value", "ˈen.tər.praɪz ˈvæl.juː", "Giá trị doanh nghiệp"],
 ["Equity value", "ˈek.wə.ti ˈvæl.juː", "Giá trị vốn chủ sở hữu"],
 ["Discounted cash flow", "dɪsˈkaʊn.tɪd ˈkæʃ floʊ", "Dòng tiền chiết khấu (DCF)", ["dcf"]],
-["Comparable companies", "kəmˈper.ə.bəl ˈkʌm.pə.niz", "Các công ty tương đồng", ["comps"]],
-["Precedent transactions", "ˈpres.ɪ.dənt trænˈzæk.ʃənz", "Các giao dịch tiền lệ"],
+["Comparable companies", "kəmˈper.ə.bəl ˈkʌm.pə.niz", "Các công ty so sánh", ["comps"]],
+["Precedent transactions", "ˈpres.ɪ.dənt trænˈzæk.ʃənz", "Các giao dịch tương tự trước đây"],
 ["Valuation multiple", "ˌvæl.juˈeɪ.ʃən ˈmʌl.tə.pəl", "Hệ số định giá"],
-["EBITDA", "iːˈbɪt.dɑː", "Lợi nhuận trước lãi vay, thuế và khấu hao", ["e bit da", "ebit da", "a bit da"]],
-["Synergy", "ˈsɪn.ər.dʒi", "Hiệu ứng cộng hưởng"],
-["Accretion", "əˈkriː.ʃən", "Tác động làm tăng EPS"],
+["EBITDA", "iːˈbɪt.dɑː", "Lợi nhuận trước lãi vay, thuế và khấu hao", ["e bit da", "ebit da", "a bit da", "ebita", "ebida", "e bit dah", "evita"], {"full": "Earnings before interest, taxes, depreciation and amortisation", "say": "ee-bit-dah"}],
+["Synergy", "ˈsɪn.ər.dʒi", "Lợi ích cộng hưởng"],
+["Accretion", "əˈkriː.ʃən", "Tác động làm tăng lợi nhuận trên mỗi cổ phiếu"],
 ["Dilution", "daɪˈluː.ʃən", "Pha loãng cổ phiếu"],
 ["Term sheet", "ˈtɜːrm ʃiːt", "Bản điều khoản sơ bộ"],
 ["Letter of intent", "ˈlet.ər əv ɪnˈtent", "Thư bày tỏ ý định", ["loi"]],
@@ -305,7 +307,7 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Equity financing", "ˈek.wə.ti ˈfaɪ.næn.sɪŋ", "Tài trợ bằng vốn cổ phần"],
 ["Capital markets", "ˈkæp.ə.təl ˈmɑːr.kɪts", "Thị trường vốn"],
 ["Leverage", "ˈlev.ər.ɪdʒ", "Đòn bẩy tài chính"],
-["Mezzanine financing", "ˈmez.ə.niːn ˈfaɪ.næn.sɪŋ", "Tài trợ vốn lai (mezzanine)"],
+["Mezzanine financing", "ˈmez.ə.niːn ˈfaɪ.næn.sɪŋ", "Tài trợ vốn trung gian (mezzanine)"],
 ["High-yield bond", "ˌhaɪ ˈjiːld bɑːnd", "Trái phiếu lợi suất cao"],
 ["Convertible bond", "kənˈvɜːr.tə.bəl bɑːnd", "Trái phiếu chuyển đổi"],
 ["Covenant", "ˈkʌv.ən.ənt", "Điều khoản ràng buộc"],
@@ -314,14 +316,14 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Restructuring", "riːˈstrʌk.tʃər.ɪŋ", "Tái cấu trúc"],
 ["Recapitalization", "ˌriː.kæp.ə.təl.əˈzeɪ.ʃən", "Cơ cấu lại vốn", ["recap"]],
 ["Divestiture", "daɪˈves.tɪ.tʃər", "Thoái vốn"],
-["Spin-off", "ˈspɪn.ɔːf", "Tách công ty con độc lập"],
+["Spin-off", "ˈspɪn.ɔːf", "Tách công ty (thành công ty độc lập)"],
 ["Carve-out", "ˈkɑːrv.aʊt", "Tách và bán một phần doanh nghiệp"],
 ["Hostile takeover", "ˈhɑː.stəl ˈteɪkˌoʊ.vər", "Thâu tóm thù địch"],
 ["Tender offer", "ˈten.dər ˈɔː.fər", "Chào mua công khai"],
 ["Poison pill", "ˈpɔɪ.zən pɪl", "Biện pháp chống thâu tóm"],
 ["White knight", "waɪt naɪt", "Bên mua thân thiện (hiệp sĩ trắng)"],
 ["Fairness opinion", "ˈfer.nəs əˈpɪn.jən", "Ý kiến về tính hợp lý của giao dịch"],
-["Earn-out", "ˈɜːrn.aʊt", "Khoản thanh toán theo kết quả"],
+["Earn-out", "ˈɜːrn.aʊt", "Khoản thanh toán bổ sung theo kết quả kinh doanh"],
 ["Control premium", "kənˈtroʊl ˈpriː.mi.əm", "Phần bù kiểm soát"],
 ["Purchase price", "ˈpɜːr.tʃəs praɪs", "Giá mua"],
 ["Deal structure", "diːl ˈstrʌk.tʃər", "Cấu trúc giao dịch"],
@@ -329,7 +331,7 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Sell-side", "ˈsel.saɪd", "Bên bán"],
 ["Buy-side", "ˈbaɪ.saɪd", "Bên mua"],
 ["Advisory", "ədˈvaɪ.zər.i", "Tư vấn"],
-["Mandate", "ˈmæn.deɪt", "Hợp đồng ủy nhiệm"],
+["Mandate", "ˈmæn.deɪt", "Hợp đồng ủy thác tư vấn"],
 ["Retainer fee", "rɪˈteɪ.nər fiː", "Phí duy trì"],
 ["Success fee", "səkˈses fiː", "Phí thành công"],
 ["Financial model", "faɪˈnæn.ʃəl ˈmɑː.dəl", "Mô hình tài chính"],
@@ -364,16 +366,16 @@ fin:{name:'Finance',vn:'Tài chính',color:'#ffd166',icon:'<path d="M3 17l6-6 4 
 ["Deal flow", "ˈdiːl floʊ", "Nguồn giao dịch tiềm năng"]]},
 tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 7V3M14 7V3M10 21v-4M14 21v-4M7 10H3M7 14H3M21 10h-4M21 14h-4"/>',words:[
 ["Artificial intelligence", "ˌɑːr.təˈfɪʃ.əl ɪnˈtel.ə.dʒəns", "Trí tuệ nhân tạo (AI)", ["ai", "a i"]],
-["Generative AI", "ˈdʒen.ər.ə.tɪv ˌeɪˈaɪ", "Trí tuệ nhân tạo tạo sinh"],
+["Generative AI", "ˈdʒen.ər.ə.tɪv ˌeɪˈaɪ", "AI tạo sinh"],
 ["Large language model", "lɑːrdʒ ˈlæŋ.ɡwɪdʒ ˈmɑː.dəl", "Mô hình ngôn ngữ lớn (LLM)", ["llm"]],
 ["Artifact", "ˈɑːr.tə.fækt", "Sản phẩm do AI tạo ra (artifact)"],
-["Plugin", "ˈplʌɡ.ɪn", "Phần bổ trợ"],
+["Plugin", "ˈplʌɡ.ɪn", "Tiện ích bổ sung (plugin)"],
 ["Connector", "kəˈnek.tər", "Trình kết nối"],
 ["Prompt", "prɑːmpt", "Câu lệnh cho AI"],
 ["Prompt engineering", "prɑːmpt ˌen.dʒɪˈnɪr.ɪŋ", "Kỹ thuật viết câu lệnh"],
-["Chatbot", "ˈtʃæt.bɑːt", "Trợ lý trò chuyện tự động"],
-["AI agent", "ˌeɪˈaɪ ˈeɪ.dʒənt", "Tác tử AI"],
-["Agentic", "eɪˈdʒen.tɪk", "Có khả năng tự hành động"],
+["Chatbot", "ˈtʃæt.bɑːt", "Chatbot (trợ lý trò chuyện)"],
+["AI agent", "ˌeɪˈaɪ ˈeɪ.dʒənt", "Tác nhân AI"],
+["Agentic", "eɪˈdʒen.tɪk", "Tự chủ hành động (như một tác nhân)"],
 ["Token", "ˈtoʊ.kən", "Đơn vị văn bản (token)"],
 ["Context window", "ˈkɑːn.tekst ˈwɪn.doʊ", "Cửa sổ ngữ cảnh"],
 ["Hallucination", "həˌluː.sɪˈneɪ.ʃən", "Ảo giác (AI bịa thông tin)"],
@@ -387,26 +389,26 @@ tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7
 ["Inference", "ˈɪn.fər.əns", "Suy luận (chạy mô hình)"],
 ["Embedding", "ɪmˈbed.ɪŋ", "Vector nhúng (embedding)"],
 ["Vector database", "ˈvek.tər ˈdeɪ.tə.beɪs", "Cơ sở dữ liệu vector"],
-["Retrieval-augmented generation", "rɪˈtriː.vəl ɔːɡˈmen.tɪd ˌdʒen.əˈreɪ.ʃən", "Sinh nội dung có truy xuất (RAG)", ["rag"]],
+["Retrieval-augmented generation", "rɪˈtriː.vəl ɔːɡˈmen.tɪd ˌdʒen.əˈreɪ.ʃən", "Tạo sinh tăng cường truy xuất (RAG)", ["rag"]],
 ["Multimodal", "ˌmʌl.tiˈmoʊ.dəl", "Đa phương thức"],
-["Benchmark", "ˈbentʃ.mɑːrk", "Bài kiểm tra đánh giá"],
+["Benchmark", "ˈbentʃ.mɑːrk", "Bộ bài kiểm tra chuẩn để đánh giá"],
 ["Parameter", "pəˈræm.ə.tər", "Tham số"],
 ["Dataset", "ˈdeɪ.tə.set", "Tập dữ liệu"],
 ["Reasoning", "ˈriː.zən.ɪŋ", "Khả năng suy luận"],
 ["Chain of thought", "tʃeɪn əv θɔːt", "Chuỗi suy luận"],
-["Guardrails", "ˈɡɑːrd.reɪlz", "Giới hạn an toàn"],
+["Guardrails", "ˈɡɑːrd.reɪlz", "Rào chắn an toàn"],
 ["Alignment", "əˈlaɪn.mənt", "Căn chỉnh AI theo giá trị con người"],
-["Bias", "ˈbaɪ.əs", "Thiên lệch"],
+["Bias", "ˈbaɪ.əs", "Thiên kiến"],
 ["Transformer", "trænsˈfɔːr.mər", "Kiến trúc Transformer"],
-["GPU", "ˌdʒiː.piːˈjuː", "Bộ xử lý đồ họa", ["g p u", "graphics processing unit"]],
-["API", "ˌeɪ.piːˈaɪ", "Giao diện lập trình ứng dụng", ["a p i", "application programming interface"]],
+["GPU", "ˌdʒiː.piːˈjuː", "Bộ xử lý đồ họa", ["g p u", "graphics processing unit"], {"full": "Graphics processing unit"}],
+["API", "ˌeɪ.piːˈaɪ", "Giao diện lập trình ứng dụng", ["a p i", "application programming interface"], {"full": "Application programming interface"}],
 ["Model Context Protocol", "ˈmɑː.dəl ˈkɑːn.tekst ˈproʊ.tə.kɑːl", "Giao thức ngữ cảnh mô hình (MCP)", ["mcp"]],
 ["Skill", "skɪl", "Kỹ năng (gói hướng dẫn cho AI)"],
 ["Extension", "ɪkˈsten.ʃən", "Tiện ích mở rộng"],
 ["Workflow", "ˈwɜːrk.floʊ", "Quy trình làm việc"],
 ["Integration", "ˌɪn.təˈɡreɪ.ʃən", "Tích hợp"],
 ["Orchestration", "ˌɔːr.kəˈstreɪ.ʃən", "Điều phối"],
-["Copilot", "ˈkoʊˌpaɪ.lət", "Trợ lý đồng hành"],
+["Copilot", "ˈkoʊˌpaɪ.lət", "Trợ lý AI đồng hành"],
 ["Voice assistant", "vɔɪs əˈsɪs.tənt", "Trợ lý giọng nói"],
 ["Speech recognition", "spiːtʃ ˌrek.əɡˈnɪʃ.ən", "Nhận dạng giọng nói"],
 ["Text-to-speech", "ˌtekst tə ˈspiːtʃ", "Chuyển văn bản thành giọng nói"],
@@ -419,20 +421,20 @@ tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7
 ["Accuracy", "ˈæk.jər.ə.si", "Độ chính xác"],
 ["Knowledge base", "ˈnɑː.lɪdʒ beɪs", "Cơ sở tri thức"],
 ["Semantic search", "sɪˈmæn.tɪk sɜːrtʃ", "Tìm kiếm ngữ nghĩa"],
-["Synthetic data", "sɪnˈθet.ɪk ˈdeɪ.tə", "Dữ liệu tổng hợp"],
+["Synthetic data", "sɪnˈθet.ɪk ˈdeɪ.tə", "Dữ liệu nhân tạo (dữ liệu tổng hợp)"],
 ["Sandbox", "ˈsænd.bɑːks", "Môi trường thử nghiệm cách ly"],
 ["Latency", "ˈleɪ.tən.si", "Độ trễ"],
 ["Scalability", "ˌskeɪ.ləˈbɪl.ə.ti", "Khả năng mở rộng"],
 ["Responsible AI", "rɪˈspɑːn.sə.bəl ˌeɪˈaɪ", "AI có trách nhiệm"],
 ["Data privacy", "ˈdeɪ.tə ˈpraɪ.və.si", "Quyền riêng tư dữ liệu"],
-["Robotics", "roʊˈbɑː.tɪks", "Ngành robot"],
-["Autonomous", "ɔːˈtɑː.nə.məs", "Tự hành"],
+["Robotics", "roʊˈbɑː.tɪks", "Kỹ thuật robot"],
+["Autonomous", "ɔːˈtɑː.nə.məs", "Tự chủ (tự vận hành)"],
 ["Automation", "ˌɔː.təˈmeɪ.ʃən", "Tự động hóa"],
 ["Algorithm", "ˈæl.ɡə.rɪ.ðəm", "Thuật toán"],
 ["Database", "ˈdeɪ.tə.beɪs", "Cơ sở dữ liệu"],
 ["Software", "ˈsɔːft.wer", "Phần mềm"],
 ["Hardware", "ˈhɑːrd.wer", "Phần cứng"],
-["Network", "ˈnet.wɜːrk", "Mạng lưới"],
+["Network", "ˈnet.wɜːrk", "Mạng máy tính"],
 ["Server", "ˈsɜːr.vər", "Máy chủ"],
 ["Cloud computing", "klaʊd kəmˈpjuː.tɪŋ", "Điện toán đám mây"],
 ["Data center", "ˈdeɪ.tə ˈsen.tər", "Trung tâm dữ liệu"],
@@ -442,7 +444,7 @@ tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7
 ["Cybersecurity", "ˌsaɪ.bər.sɪˈkjʊr.ə.ti", "An ninh mạng"],
 ["Firewall", "ˈfaɪər.wɔːl", "Tường lửa"],
 ["Malware", "ˈmæl.wer", "Phần mềm độc hại"],
-["Phishing", "ˈfɪʃ.ɪŋ", "Lừa đảo qua mạng"],
+["Phishing", "ˈfɪʃ.ɪŋ", "Lừa đảo giả mạo (phishing)"],
 ["Two-factor authentication", "ˌtuː ˈfæk.tər ɔːˌθen.təˈkeɪ.ʃən", "Xác thực hai yếu tố", ["2 factor authentication"]],
 ["Password", "ˈpæs.wɜːrd", "Mật khẩu"],
 ["Interface", "ˈɪn.tər.feɪs", "Giao diện"],
@@ -456,7 +458,7 @@ tech:{name:'Technology',vn:'Công nghệ',color:'#4cc9f0',icon:'<rect x="7" y="7
 ["Deployment", "dɪˈplɔɪ.mənt", "Triển khai"],
 ["Version control", "ˈvɜːr.ʒən kənˈtroʊl", "Quản lý phiên bản"],
 ["Repository", "rɪˈpɑː.zə.tɔːr.i", "Kho mã nguồn"],
-["Framework", "ˈfreɪm.wɜːrk", "Khung phát triển"],
+["Framework", "ˈfreɪm.wɜːrk", "Khung phần mềm (framework)"],
 ["Backend", "ˈbæk.end", "Phần xử lý phía máy chủ"],
 ["Frontend", "ˈfrʌnt.end", "Phần giao diện phía người dùng"],
 ["Operating system", "ˈɑː.pə.reɪ.tɪŋ ˈsɪs.təm", "Hệ điều hành"],
@@ -494,9 +496,34 @@ function tone(f1,f2,dur,type,vol){if(!ac)return;try{const o=ac.createOscillator(
 /* word matching */
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
-function same(a,b){if(a===b)return true;const st=x=>x.replace(/(es|s)$/,'');if(st(a)===st(b))return true;const L=b.length;return L>=7&&lev(a,b)<=(L>=11?2:1)}
-function findMatch(toks,target){const tj=norm(target).replace(/ /g,''),n=norm(target).split(' ').length;
-  for(let i=0;i<toks.length;i++)for(let k=1;k<=Math.min(n+2,toks.length-i);k++)if(same(toks.slice(i,i+k).join(''),tj))return i+k;return -1}
+// rough sound-alike key: similar consonants merged, vowels dropped after the first letter
+function phon(w){w=w.replace(/[^a-z]/g,'');if(!w)return '';
+  w=w.replace(/^kn|^gn|^pn|^wr/,m=>m[1]).replace(/ph/g,'f').replace(/gh/g,'').replace(/ck/g,'k').replace(/sch/g,'sk').replace(/tch/g,'ch')
+   .replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/x/g,'ks').replace(/z/g,'s').replace(/dg/g,'j').replace(/th/g,'t').replace(/v/g,'f').replace(/([^aeiou])h/g,'$1');
+  const f=w[0];return (f+w.slice(1).replace(/[aeiouyhw]/g,'')).replace(/(.)\1+/g,'$1')}
+const stem=x=>x.replace(/(ies)$/,'y').replace(/(es|s|ed|ing)$/,'');
+function tol(L){return L>=20?4:L>=14?3:L>=8?2:L>=5?1:0}
+function same(a,b){ // a = heard (joined), b = target (joined)
+  if(!a||!b)return false;if(a===b||stem(a)===stem(b))return true;
+  if(lev(a,b)<=tol(b.length))return true;
+  const pa=phon(a),pb=phon(b);if(pb.length>=3&&pa===pb)return true;
+  return pb.length>=8&&lev(pa,pb)<=1;
+}
+function sameWord(a,b){if(a===b||stem(a)===stem(b))return true;const L=b.length;
+  if(L>=4&&lev(a,b)<=(L>=9?2:1))return true;const pa=phon(a),pb=phon(b);return pb.length>=3&&pa===pb}
+const STOP=new Set(['of','and','the','a','an','to','on','in','for','per']);
+function findMatch(toks,target){const tw=norm(target).split(' '),tj=tw.join(''),n=tw.length;
+  for(let i=0;i<toks.length;i++)for(let k=1;k<=Math.min(n+2,toks.length-i);k++)if(same(toks.slice(i,i+k).join(''),tj))return i+k;
+  if(n<2)return -1;
+  // phrases: every key word heard in order (one may be missed in long phrases)
+  const need=tw.filter(w=>!STOP.has(w)).length,miss=need>=4?1:0;
+  for(let i=0;i<toks.length;i++){
+    if(!sameWord(toks[i],tw[0])&&!miss)continue; // the phrase starts at its first word
+    let j=i,got=0,end=-1;
+    for(const w of tw){let f=-1;for(let q=j;q<Math.min(toks.length,j+3);q++)if(sameWord(toks[q],w)){f=q;break}
+      if(f>=0){j=f+1;end=j;if(!STOP.has(w))got++}}
+    if(end>0&&got>0&&got>=need-miss)return end}
+  return -1}
 
 /* game state */
 const G={state:'menu',topic:null,deck:[],cur:null,lastW:null,score:0,pillars:0,lives:3,stun:0,mult:1,frozen:false,tap:false,pipes:[],scroll:0,cloud:0,cfg:SPEEDS.normal,log:{},bird:{x:195,y:232,base:232,vy:0,wing:0,flapT:0,t:0,spin:0},msg:'',msgT:0};
@@ -554,7 +581,7 @@ function note(){if(!$('noMicOv').classList.contains('hide'))nmRender();const n=$
 
 /* menu */
 function buildMenu(){
-  $('topics').innerHTML=Object.entries(TOPICS).map(([k,t])=>`<button class="topic" data-k="${k}"><span class="ic" style="background:${t.color}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b2f4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg></span><span><span class="tn disp">${esc(t.name)}</span><br><span class="tv">${esc(t.vn)} · ${t.words.length} words</span></span><span class="best">Best<b>${best[k]||0}</b></span></button>`).join('');
+  $('topics').innerHTML=Object.entries(TOPICS).map(([k,t])=>`<button class="topic" data-k="${k}"><span class="ic" style="background:${t.color}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b2f4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg></span><span><span class="tn disp">${esc(t.name)}</span><br><span class="tv">${esc(t.vn)}</span></span><span class="best">Best<b>${best[k]||0}</b></span></button>`).join('');
   for(const b of $('seg').children)b.classList.toggle('on',b.dataset.s===speed);
 }
 $('topics').addEventListener('click',e=>{const b=e.target.closest('.topic');if(!b)return;
@@ -669,7 +696,9 @@ function sayNative(text){return new Promise(res=>{
       let done=false;const fin=ok=>{if(!done){done=true;res(ok)}};
       u.onend=()=>fin(true);u.onerror=()=>fin(false);s.speak(u);setTimeout(()=>fin(true),Math.max(3000,text.length*170))}
     catch(e){res(false)}},80)})}
+const SAY={};for(const t of Object.values(TOPICS))for(const w of t.words)if(w[4]&&w[4].say)SAY[w[0]]=w[4].say;
 async function speakWord(text){
+  text=SAY[text]||text;
   // While the mic is on, Claude's voice is refused, so use the device's own voice and keep listening.
   if(TTS&&!Mic.on){try{await within(TTS.speak(text,{language:'en',rate:.9}),9000);return}catch(e){}}
   if(window.speechSynthesis&&await sayNative(text))return;
@@ -730,6 +759,7 @@ function syncCard(){
   const w=p?p.w:null;if(w===G.cur)return;G.cur=w;if(!w)return;
   const el=$('word'),L=w[0].length;
   el.textContent=w[0];el.style.fontSize=(L<=9?42:L<=13?35:L<=16?29:26)+'px';
+  const fx=w[4]||{};$('full').textContent=fx.full||'';$('full').classList.toggle('hide',!fx.full);
   $('ipa').textContent='/'+w[1]+'/';$('ipa').style.fontSize=w[1].length>26?'13px':'';$('vn').textContent=w[2];$('vn').style.fontSize=w[2].length>30?'16px':'';
   const c=$('card');TOP=c.offsetTop+c.offsetHeight+14;
 }
@@ -748,7 +778,9 @@ function update(dt){
     b.x=BX-46*Math.sin(Math.PI*q);b.spin=Math.sin(q*Math.PI*3)*.7*(1-q);
     if(G.stun<=0){b.x=BX;b.spin=0;const mw=G.missWord;G.missWord=null;if(G.lives<=0){over();hear(mw,releaseCard);return}hear(mw,releaseCard)}
   }else{
-    for(const p of G.pipes)p.x-=sp*dt;
+    const tg=target();let k=1;
+    if(tg&&!G.tap&&tg.x-(b.x+r)<70&&performance.now()-Mic.lastSound<900&&(tg.grace||0)<1.6){tg.grace=(tg.grace||0)+dt;k=.12}
+    for(const p of G.pipes)p.x-=sp*k*dt;
     let last=G.pipes[G.pipes.length-1];
     if(!last||last.x<W+30-c.gx)spawn(last?last.x+c.gx:W+40);
     G.pipes=G.pipes.filter(p=>p.x>-110);
